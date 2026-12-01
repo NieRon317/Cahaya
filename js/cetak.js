@@ -57,7 +57,6 @@ function htmlInvoice(inv, isJual) {
 
     return `
         <div class="iv-doc">
-            <div class="iv-title">${esc(NAMA_TOKO)}</div>
             <div class="iv-top">
                 <div>
                     <div class="iv-judul">INVOICE</div>
@@ -110,7 +109,7 @@ function htmlSuratJalan(inv, nomor) {
     return `
         <div class="inv-head">
             <div>
-                <h1>${esc(NAMA_TOKO)}</h1>
+                <h1>SURAT JALAN</h1>
                 <div class="sub">Bukti Barang Keluar</div>
             </div>
             <div class="inv-no">
