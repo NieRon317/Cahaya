@@ -9,9 +9,9 @@ function tambahBarisKeluar() {
     rowDiv.className = "grid-container keluar-row";
     rowDiv.style.marginBottom = "8px";
     rowDiv.innerHTML = `
-        <div><select class="keluar-barang" onchange="hitungKeluar()" required>${opsiKeluar()}</select></div>
+        <div><select class="keluar-barang" onchange="isiHargaRrpKeluar(this)" required>${opsiKeluar()}</select></div>
         <div><input type="number" class="keluar-jumlah" min="1" value="1" oninput="hitungKeluar()" required></div>
-        <div><input type="text" class="keluar-harga" value="0" oninput="formatRupiah(this); hitungKeluar()" ${isJual ? "" : "disabled"}></div>
+        <div><input type="text" class="keluar-harga" value="0" oninput="formatRupiah(this); hitungKeluar()" ${isJual ? "" : "disabled"}><small class="keluar-rrp-info"></small></div>
         <div class="subtotal">Rp 0</div>
         <div><button type="button" class="btn btn-danger" onclick="hapusBarisKeluar(this)">Hapus</button></div>
     `;
@@ -23,11 +23,22 @@ function hapusBarisKeluar(button) {
     if (container.children.length > 1) { button.closest(".keluar-row").remove(); hitungKeluar(); }
     else alert("Minimal harus ada 1 item barang dalam transaksi!");
 }
+function isiHargaRrpKeluar(select) {
+    let row = select.closest(".keluar-row");
+    let harga = row.querySelector(".keluar-harga");
+    let barang = globalListBarang.find(b => b.nama_barang === select.value);
+    let rrp = barang ? Number(barang.rrp) : 0;
+    row.querySelector(".keluar-rrp-info").textContent = barang ? (rrp > 0 ? "RRP: " + rp(rrp) : "RRP belum diisi") : "";
+    harga.value = document.getElementById("tipe_keluar").value === "Penjualan" && rrp > 0
+        ? rrp.toLocaleString("id-ID") : "0";
+    hitungKeluar();
+}
 function terapkanTipe() {
     let isJual = document.getElementById("tipe_keluar").value === "Penjualan";
     document.querySelectorAll(".keluar-harga").forEach(inp => {
         inp.disabled = !isJual;
         if (!isJual) inp.value = "0";
+        else isiHargaRrpKeluar(inp.closest(".keluar-row").querySelector(".keluar-barang"));
     });
     hitungKeluar();
     terapkanBayar();
@@ -62,6 +73,7 @@ async function submitKeluar(event) {
     let items = [];
     let perBarang = {};
     let adaHargaNol = false;
+    let bedaRrp = [];
 
     document.querySelectorAll(".keluar-row").forEach(row => {
         let nama = row.querySelector(".keluar-barang").value;
@@ -71,6 +83,9 @@ async function submitKeluar(event) {
             items.push({ nama_barang: nama, jumlah: jumlah, harga: harga });
             perBarang[nama] = (perBarang[nama] || 0) + jumlah;
             if (tipe === "Penjualan" && angka(harga) === 0) adaHargaNol = true;
+            let barang = globalListBarang.find(b => b.nama_barang === nama);
+            if (tipe === "Penjualan" && barang && Number(barang.rrp) > 0 && angka(harga) !== Number(barang.rrp))
+                bedaRrp.push(nama + ": RRP " + rp(barang.rrp) + ", harga invoice " + rp(angka(harga)));
         }
     });
     if (items.length === 0) { alert("Harap isi setidaknya satu item barang dengan benar!"); return; }
@@ -83,7 +98,13 @@ async function submitKeluar(event) {
             return;
         }
     }
-    if (adaHargaNol && !confirm("Ada item dengan harga jual Rp 0. Tetap lanjut simpan?")) return;
+    if (adaHargaNol || bedaRrp.length) {
+        let pesan = [];
+        if (adaHargaNol) pesan.push("Ada item dengan harga jual Rp 0.");
+        if (bedaRrp.length) pesan.push("Harga berbeda dari RRP:\n" + bedaRrp.slice(0, 5).join("\n") +
+            (bedaRrp.length > 5 ? "\n...dan " + (bedaRrp.length - 5) + " item lain." : ""));
+        if (!confirm(pesan.join("\n\n") + "\n\nTetap simpan invoice?")) return;
+    }
 
     let tglPilih = document.getElementById("tanggal_keluar").value;
     if (!tglPilih) { alert("Tanggal invoice wajib diisi."); return; }
