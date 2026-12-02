@@ -4,6 +4,8 @@ FILE_VERSI["stok"] = "v11";
 // ---------- load data stok ----------
 async function loadData() {
     let tbodyStok = document.getElementById("tabel-stok-body");
+    let tombolCetak = document.getElementById("btn-cetak-stok");
+    tombolCetak.disabled = true;
     tbodyStok.innerHTML = '<tr><td colspan="4" style="text-align: center;">Memuat data...</td></tr>';
 
     try {
@@ -34,6 +36,7 @@ async function loadData() {
                     `;
                     tbodyStok.appendChild(tr);
                 });
+                tombolCetak.disabled = false;
             }
             debug("DATA OK: " + (result.dataStok || []).length + " baris stok");
         } else {
@@ -44,6 +47,21 @@ async function loadData() {
         tbodyStok.innerHTML = '<tr><td colspan="4" style="text-align:center; color:red;">Gagal terhubung ke Google Sheets.</td></tr>';
         debug("DATA error: " + error.message);
     }
+}
+
+// ---------- cetak daftar stok yang sedang tampil ----------
+function cetakStokGudang() {
+    if (!punyaMenu("stok_gudang") || document.getElementById("btn-cetak-stok").disabled) return;
+    let tanggal = tglCetak(hariIniWIB());
+    let tabel = document.querySelector("#tab-stok table").outerHTML;
+    document.getElementById("invoice-isi").innerHTML = `
+        <div class="stok-cetak">
+            <h2>Daftar Stok Gudang</h2>
+            <p>Tanggal cetak: ${esc(tanggal)}</p>
+            ${tabel}
+        </div>`;
+    document.title = "Stok Gudang " + hariIniWIB();
+    document.getElementById("modal-invoice").style.display = "block";
 }
 
 // ---------- dropdown ----------
