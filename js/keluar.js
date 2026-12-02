@@ -11,7 +11,7 @@ function tambahBarisKeluar() {
     rowDiv.innerHTML = `
         <div><select class="keluar-barang" onchange="isiHargaRrpKeluar(this)" required>${opsiKeluar()}</select></div>
         <div><input type="number" class="keluar-jumlah" min="1" value="1" oninput="hitungKeluar()" required></div>
-        <div><input type="text" class="keluar-harga" value="0" oninput="formatRupiah(this); hitungKeluar()" ${isJual ? "" : "disabled"}><small class="keluar-rrp-info"></small></div>
+        <div><input type="text" class="keluar-harga" value="0" oninput="formatRupiah(this); hitungKeluar()" ${isJual ? "" : "disabled"}></div>
         <div class="subtotal">Rp 0</div>
         <div><button type="button" class="btn btn-danger" onclick="hapusBarisKeluar(this)">Hapus</button></div>
     `;
@@ -28,7 +28,6 @@ function isiHargaRrpKeluar(select) {
     let harga = row.querySelector(".keluar-harga");
     let barang = globalListBarang.find(b => b.nama_barang === select.value);
     let rrp = barang ? Number(barang.rrp) : 0;
-    row.querySelector(".keluar-rrp-info").textContent = barang ? (rrp > 0 ? "RRP: " + rp(rrp) : "RRP belum diisi") : "";
     harga.value = document.getElementById("tipe_keluar").value === "Penjualan" && rrp > 0
         ? rrp.toLocaleString("id-ID") : "0";
     hitungKeluar();
