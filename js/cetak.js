@@ -57,6 +57,7 @@ function htmlInvoice(inv, isJual) {
 
     return `
         <div class="iv-doc">
+            ${inv.status === "Batal" ? '<div class="dokumen-batal">BATAL — ARSIP</div>' : ''}
             <div class="iv-top">
                 <div>
                     <div class="iv-judul">INVOICE</div>
@@ -107,6 +108,7 @@ function htmlSuratJalan(inv, nomor) {
         </tr>`).join("");
 
     return `
+        ${inv.status === "Batal" ? '<div class="dokumen-batal">BATAL — ARSIP</div>' : ''}
         <div class="inv-head">
             <div>
                 <h1>SURAT JALAN</h1>
