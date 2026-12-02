@@ -6,6 +6,8 @@ let adminData = null;          // { users, menu_def, izin_def }
 let adminMode = "baru";        // "baru" | "ubah" (dialog user)
 let adminTargetReset = "";
 let adminBarangPending = { sig: "", id: "" };
+let adminHargaPending = { sig: "", id: "" };
+let adminBarangData = [];
 
 function byId(id) { return document.getElementById(id); }
 
@@ -58,12 +60,14 @@ function adminReset() {
     adminData = null;
     let tb = byId("admin-user-body"); if (tb) tb.innerHTML = "";
     let bb = byId("admin-barang-body"); if (bb) bb.innerHTML = "";
+    adminBarangData = [];
     tutupDlg("user"); tutupDlg("reset"); tutupDlg("barang");
 }
 
-// ---------- kelola barang (hanya tambah, tanpa mengubah stok lama) ----------
+// ---------- kelola barang ----------
 async function adminMuatBarang() {
     let tbody = byId("admin-barang-body");
+    byId("btn-admin-barang-simpan").disabled = true;
     tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Memuat...</td></tr>';
     try {
         let res = await kirimPost({ aksi: "admin_barang_daftar" });
@@ -74,11 +78,16 @@ async function adminMuatBarang() {
             return;
         }
         let barang = res.barang || [];
-        tbody.innerHTML = barang.length ? barang.map(b => '<tr class="' + (b.aktif ? '' : 'baris-nonaktif') + '">' +
-            '<td><strong>' + esc(b.sku) + '</strong></td><td>' + esc(b.nama) + '</td><td>' + esc(b.kategori) +
-            '</td><td>' + esc(b.satuan || 'Pcs') + '</td><td>' + esc(b.minimum === '' ? 'Bawaan' : b.minimum) +
+        adminBarangData = barang;
+        tbody.innerHTML = barang.length ? barang.map((b, i) => '<tr class="' + (b.aktif ? '' : 'baris-nonaktif') + '" data-index="' + i + '">' +
+            '<td>' + esc(b.nama) + '</td><td>' + esc(b.kategori) +
+            '</td><td>' + esc(b.satuan || 'Pcs') + '</td><td>' +
+            '<input class="admin-barang-minimum" type="number" min="0" max="999999" step="1" style="width:90px" aria-label="Minimum stok ' + esc(b.nama) + '" value="' + esc(b.minimum_berlaku) + '">' +
+            (b.minimum === '' ? '<small title="Mengikuti nilai di Pengaturan"> bawaan</small>' : '') + '</td><td>' +
+            '<input class="admin-barang-rrp" type="number" min="1" max="999999999" step="1" style="width:130px" aria-label="RRP ' + esc(b.nama) + '" value="' + esc(b.rrp) + '" placeholder="Belum diisi">' +
             '</td><td>' + (b.aktif ? '🟢 Aktif' : '⚪ Nonaktif') + '</td></tr>').join('') :
             '<tr><td colspan="6" style="text-align:center;">Belum ada barang.</td></tr>';
+        byId("btn-admin-barang-simpan").disabled = barang.length === 0;
     } catch (e) {
         tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:red;">Gagal terhubung ke server.</td></tr>';
     }
@@ -89,6 +98,7 @@ function adminBukaBarang() {
     byId("db-kategori").value = "Minuman";
     byId("db-satuan").value = "Pcs";
     byId("db-minimum").value = "5";
+    byId("db-rrp").value = "";
     hapusPesanForm("dlg-barang");
     bukaDlg("barang");
     byId("db-nama").focus();
@@ -99,7 +109,7 @@ async function adminSimpanBarang(event) {
     let payload = {
         aksi: "admin_barang_tambah", nama: byId("db-nama").value.trim(),
         kategori: byId("db-kategori").value.trim(), satuan: byId("db-satuan").value.trim(),
-        minimum: byId("db-minimum").value.trim()
+        minimum: byId("db-minimum").value.trim(), rrp: byId("db-rrp").value.trim()
     };
     let sig = JSON.stringify(payload);
     if (adminBarangPending.sig !== sig) adminBarangPending = { sig: sig, id: buatId() };
@@ -124,6 +134,55 @@ async function adminSimpanBarang(event) {
         pesanForm("dlg-barang", pesanKoneksi(e), "error", 0);
     } finally {
         btn.disabled = false; btn.textContent = "💾 Simpan Barang";
+    }
+}
+
+async function adminSimpanHarga() {
+    let perubahan = [];
+    for (let row of byId("admin-barang-body").querySelectorAll("tr[data-index]")) {
+        let b = adminBarangData[Number(row.dataset.index)];
+        let min = row.querySelector(".admin-barang-minimum").value.trim();
+        let rrp = row.querySelector(".admin-barang-rrp").value.trim();
+        if (min !== "" && (!/^(0|[1-9]\d*)$/.test(min) || Number(min) > 999999)) {
+            pesanForm("admin-barang", "Minimum stok " + b.nama + " harus angka bulat 0–999999.", "error", 0);
+            return;
+        }
+        if (rrp !== "" && (!/^[1-9]\d*$/.test(rrp) || Number(rrp) > 999999999)) {
+            pesanForm("admin-barang", "RRP " + b.nama + " harus angka bulat lebih dari 0.", "error", 0);
+            return;
+        }
+        let minTampilAwal = String(b.minimum_berlaku);
+        if (min !== minTampilAwal || rrp !== String(b.rrp === undefined ? "" : b.rrp)) {
+            perubahan.push({ sku: b.sku, minimum: min, rrp: rrp,
+                minimum_lama: b.minimum, rrp_lama: b.rrp });
+        }
+    }
+    if (!perubahan.length) {
+        pesanForm("admin-barang", "Belum ada nilai yang berubah.", "info", 4000);
+        return;
+    }
+    let payload = { aksi: "admin_barang_simpan_harga", perubahan: perubahan };
+    let sig = JSON.stringify(payload);
+    if (adminHargaPending.sig !== sig) adminHargaPending = { sig: sig, id: buatId() };
+    payload.request_id = adminHargaPending.id;
+    let btn = byId("btn-admin-barang-simpan");
+    btn.disabled = true; btn.textContent = "⏳ Menyimpan...";
+    pesanForm("admin-barang", "Menyimpan perubahan barang...", "info", 0);
+    try {
+        let res = await kirimPost(payload);
+        if (!sesi || adminCekKedaluwarsa(res)) return;
+        if (res.status === "success") {
+            adminHargaPending = { sig: "", id: "" };
+            await adminMuatBarang();
+            if (punyaMenu("barang_masuk") || punyaMenu("barang_keluar") || punyaMenu("stok_gudang")) loadData();
+            pesanForm("admin-barang", "✅ " + res.message, "success", 8000);
+        } else {
+            pesanForm("admin-barang", "❌ " + res.message, "error", 0);
+        }
+    } catch (e) {
+        pesanForm("admin-barang", pesanKoneksi(e), "error", 0);
+    } finally {
+        btn.disabled = false; btn.textContent = "💾 Simpan Semua Perubahan";
     }
 }
 
