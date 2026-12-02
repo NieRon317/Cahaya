@@ -21,7 +21,9 @@ async function loadData() {
             if (!result.dataStok || result.dataStok.length === 0) {
                 tbodyStok.innerHTML = '<tr><td colspan="4" style="text-align:center;">Belum ada data stok tersedia.</td></tr>';
             } else {
-                result.dataStok.forEach(row => {
+                [...result.dataStok].sort((a, b) =>
+                    String(a.nama_barang || "").localeCompare(String(b.nama_barang || ""), "id", { sensitivity: "base" })
+                ).forEach(row => {
                     let ikon = row.status === "Habis" ? "🔴" : (row.status === "Menipis" ? "🟡" : "🟢");
                     let tr = document.createElement("tr");
                     tr.innerHTML = `
