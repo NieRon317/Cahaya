@@ -316,9 +316,10 @@
                 </div>
                 <div id="pesan-admin-barang" class="pesan-form"></div>
                 <table>
-                    <thead><tr><th>SKU</th><th>Nama Barang</th><th>Kategori</th><th>Satuan</th><th>Minimum Stok</th><th>Status</th></tr></thead>
+                    <thead><tr><th>Nama Barang</th><th>Kategori</th><th>Satuan</th><th>Minimum Stok</th><th>RRP (Rp)</th><th>Status</th></tr></thead>
                     <tbody id="admin-barang-body"></tbody>
                 </table>
+                <div class="dlg-aksi"><button id="btn-admin-barang-simpan" class="btn btn-success" onclick="adminSimpanHarga()" disabled>💾 Simpan Semua Perubahan</button></div>
                 <p class="catatan-kecil">Barang baru mulai dengan stok 0. Catat jumlah dan harga melalui menu Barang Masuk.</p>
             </div>
             <div id="admin-tanpa-fitur" class="alert-info panel-info" style="display:none;">
@@ -339,11 +340,11 @@
     <div class="dlg-box">
         <h3>➕ Tambah Barang</h3>
         <form onsubmit="adminSimpanBarang(event)">
-            <div class="form-group"><label>SKU</label><input type="text" value="Dibuat otomatis saat disimpan" disabled></div>
             <div class="form-group"><label>Nama Barang</label><input type="text" id="db-nama" maxlength="100" autocomplete="off" required></div>
             <div class="form-group"><label>Kategori</label><input type="text" id="db-kategori" maxlength="60" value="Minuman" autocomplete="off" required></div>
             <div class="form-group"><label>Satuan</label><input type="text" id="db-satuan" maxlength="20" value="Pcs" autocomplete="off" required></div>
             <div class="form-group"><label>Minimum Stok</label><input type="number" id="db-minimum" min="0" max="999999" step="1" value="5" required></div>
+            <div class="form-group"><label>RRP (Rp)</label><input type="number" id="db-rrp" min="1" max="999999999" step="1" required></div>
             <div class="dlg-aksi">
                 <button type="submit" id="btn-db-simpan" class="btn btn-success">💾 Simpan Barang</button>
                 <button type="button" class="btn btn-gray" onclick="tutupDlg('barang')">Batal</button>
@@ -428,15 +429,15 @@
 <script src="js/util.js?v=11" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/api.js?v=11" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/auth.js?v=13" onerror="gagalMuatFile(this.src)"></script>
-<script src="js/stok.js?v=13" onerror="gagalMuatFile(this.src)"></script>
+<script src="js/stok.js?v=14" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/hitung.js?v=11" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/masuk.js?v=11" onerror="gagalMuatFile(this.src)"></script>
-<script src="js/keluar.js?v=12" onerror="gagalMuatFile(this.src)"></script>
+<script src="js/keluar.js?v=13" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/riwayat.js?v=11" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/cetak.js?v=14" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/report.js?v=13" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/piutang.js?v=12" onerror="gagalMuatFile(this.src)"></script>
-<script src="js/admin.js?v=12" onerror="gagalMuatFile(this.src)"></script>
+<script src="js/admin.js?v=13" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/password.js?v=11" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/app.js?v=12" onerror="gagalMuatFile(this.src)"></script>
 
