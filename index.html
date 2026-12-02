@@ -222,6 +222,7 @@
                     <th>Tipe</th>
                     <th class="num">Item</th>
                     <th class="num">Total</th>
+                    <th>Status</th>
                     <th>Cetak</th>
                 </tr>
             </thead>
@@ -325,7 +326,7 @@
             <div id="admin-tanpa-fitur" class="alert-info panel-info" style="display:none;">
                 Belum ada fitur Admin yang bisa Anda akses saat ini.
             </div>
-            <p class="catatan-kecil">Pembatalan dan retur masih dalam perencanaan.</p>
+            <p class="catatan-kecil">Pembatalan barang masuk dan retur masih dalam perencanaan.</p>
         </div>
     </div>
 
@@ -414,6 +415,38 @@
     </div>
 </div>
 
+<!-- ================= DIALOG: BATAL INVOICE ================= -->
+<div class="dlg-overlay" id="dlg-batal-invoice">
+    <div class="dlg-box">
+        <h3>Batalkan seluruh invoice?</h3>
+        <p id="batal-invoice-ringkas"></p>
+        <div id="batal-invoice-tahap-cek">
+            <p class="catatan-kecil">Seluruh jumlah pada invoice akan kembali tercatat sebagai stok. Pembatalan hanya dapat dilakukan dalam 7 hari sejak invoice dibuat.</p>
+            <p class="catatan-kecil">Pembayaran yang sudah dicatat tetap tersimpan pada nomor invoice lama dan tidak otomatis pindah ke invoice pengganti.</p>
+            <div class="form-group"><label>Alasan pembatalan</label><textarea id="batal-invoice-alasan" rows="3" maxlength="500" oninput="batalInvoiceCekSiap()" required></textarea></div>
+            <div class="batal-cek-list">
+                <label><input type="checkbox" onchange="batalInvoiceCekSiap()"> Saya sudah menghitung barang fisik dan mencatat jumlah yang kembali serta yang tidak kembali.</label>
+                <label><input type="checkbox" onchange="batalInvoiceCekSiap()"> Jika ada barang kembali dalam keadaan rusak, saya akan mencatatnya di Barang Keluar → Rusak / Hilang setelah pembatalan.</label>
+                <label><input type="checkbox" onchange="batalInvoiceCekSiap()"> Jika ada barang yang tetap diambil pelanggan, saya akan membuat invoice baru sesuai jumlah tersebut.</label>
+                <label><input type="checkbox" onchange="batalInvoiceCekSiap()"> Saya memahami bahwa User ID saya tercatat dan saya bertanggung jawab menindaklanjuti selisih stok akibat pembatalan ini.</label>
+            </div>
+            <div class="dlg-aksi">
+                <button type="button" id="btn-batal-lanjut" class="btn btn-danger" onclick="batalInvoiceLanjut()" disabled>Lanjut ke Password</button>
+                <button type="button" class="btn btn-gray" onclick="tutupDlg('batal-invoice')">Kembali</button>
+            </div>
+        </div>
+        <form id="batal-invoice-tahap-password" onsubmit="simpanBatalInvoice(event)" style="display:none">
+            <p>Masukkan password akun Anda untuk membatalkan <strong id="batal-invoice-nomor"></strong>.</p>
+            <div class="form-group"><label>Password</label><input type="password" id="batal-invoice-password" autocomplete="current-password" required></div>
+            <div class="dlg-aksi">
+                <button type="submit" id="btn-batal-simpan" class="btn btn-danger">Batalkan Invoice</button>
+                <button type="button" class="btn btn-gray" onclick="batalInvoiceKembali()">Kembali</button>
+            </div>
+        </form>
+        <div id="pesan-dlg-batal-invoice" class="pesan-form"></div>
+    </div>
+</div>
+
 <!-- ================= MODAL DOKUMEN ================= -->
 <div class="modal-overlay" id="modal-invoice">
     <div class="modal-box">
@@ -433,8 +466,8 @@
 <script src="js/hitung.js?v=11" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/masuk.js?v=11" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/keluar.js?v=14" onerror="gagalMuatFile(this.src)"></script>
-<script src="js/riwayat.js?v=11" onerror="gagalMuatFile(this.src)"></script>
-<script src="js/cetak.js?v=14" onerror="gagalMuatFile(this.src)"></script>
+<script src="js/riwayat.js?v=15" onerror="gagalMuatFile(this.src)"></script>
+<script src="js/cetak.js?v=15" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/report.js?v=13" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/piutang.js?v=12" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/admin.js?v=13" onerror="gagalMuatFile(this.src)"></script>
