@@ -146,8 +146,8 @@ function bukaDokumen(inv, jenis) {
     document.getElementById("invoice-isi").innerHTML =
         isSJ ? htmlSuratJalan(inv, nomor) : htmlInvoice(inv, inv.tipe === "Penjualan");
 
-    // judul tab = nama file saat disimpan sebagai PDF
-    document.title = (isSJ ? "Surat Jalan " : "Invoice ") + String(nomor).replace(/[\/\\]/g, "-");
+    // Judul tab menjadi nama PDF: seluruh nomor tetap ada, tanpa titik atau garis miring.
+    document.title = (isSJ ? "Surat Jalan " : "Invoice ") + String(nomor).replace(/[.\/\\]/g, "-");
     document.getElementById("modal-invoice").style.display = "block";
 }
 function tutupInvoice() {
