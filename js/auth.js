@@ -128,9 +128,13 @@ function logout(pesan, tanpaServer) {
     reportData = null;
     reportBulananData = null;
     reportTahunanData = null;
+    reportSubmenu = "bulanan";
+    jejakBarangDimuat = false;
     piutangData = null;
     document.getElementById("bulanan-isi").innerHTML = "";
     document.getElementById("tahunan-isi").innerHTML = "";
+    document.getElementById("jejak-isi").innerHTML = "";
+    document.getElementById("jejak-sku").innerHTML = '<option value="">Pilih barang</option>';
     document.getElementById("piutang-isi").innerHTML = "";
     document.getElementById("hasil-keluar").style.display = "none";
     document.getElementById("status-message").style.display = "none";
