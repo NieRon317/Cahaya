@@ -176,7 +176,11 @@ tr:nth-child(even) { background-color: #f9f9f9; }
 .report-subpanel h3:first-child { margin-top: 0; }
 .jejak-table-wrap { overflow-x: auto; }
 .jejak-table { min-width: 1050px; }
-.jejak-selisih { background: #fff3cd; }
+.jejak-table tr.jejak-masuk { background: #e5f3ff; }
+.jejak-table tr.jejak-jual { background: #e6f5e9; }
+.jejak-table tr.jejak-rusak { background: #fde9ed; }
+.jejak-table tr.jejak-netral { background: #f0f1f3; }
+.jejak-status-beda { display: inline-block; background: #fff3cd; color: #664d03; border: 1px solid #e8c85d; border-radius: 4px; padding: 2px 5px; font-weight: bold; }
 .report-loading { text-align: center; padding: 30px; color: #666; }
 .rep-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; font-size: 13px; color: #777; }
 .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }
