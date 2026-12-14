@@ -5,11 +5,83 @@ FILE_VERSI["report"] = "v11";
 let reportData = null;
 let reportBulananData = null;
 let reportTahunanData = null;
+let reportSubmenu = "bulanan";
+let jejakBarangDimuat = false;
 let reportMode = "jual";      // "jual" = penjualan saja | "lain" = pemakaian, rusak, retur (tanpa penjualan)
 let reportUrut = "laris";
 let reportCari = "";
 let reportLimit = 60;
 const BLN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+function bukaSubReport(id) {
+    if (!["bulanan", "tahunan", "jejak", "planning"].includes(id)) return;
+    reportSubmenu = id;
+    ["bulanan", "tahunan", "jejak", "planning"].forEach(n => {
+        let aktif = n === id;
+        let tombol = document.getElementById("subbtn-" + n);
+        let panel = document.getElementById("subreport-" + n);
+        tombol.classList.toggle("active", aktif);
+        tombol.setAttribute("aria-selected", aktif ? "true" : "false");
+        panel.hidden = !aktif;
+        panel.classList.toggle("active", aktif);
+    });
+    if (id === "planning" && !reportData) loadReport(false);
+    if (id === "jejak" && !jejakBarangDimuat) loadPilihanJejak();
+}
+
+async function loadPilihanJejak() {
+    let pilih = document.getElementById("jejak-sku");
+    pilih.innerHTML = '<option value="">Memuat daftar barang...</option>';
+    try {
+        let res = await kirimPost({ aksi: "report_jejak_hpp" });
+        if (!sesi) return;
+        if (res.status !== "success") { pilih.innerHTML = '<option value="">Gagal memuat barang</option>'; return; }
+        pilih.innerHTML = '<option value="">Pilih barang</option>' + (res.barang || []).map(b =>
+            `<option value="${esc(b.sku)}">${esc(b.sku)} — ${esc(b.nama)}</option>`).join("");
+        jejakBarangDimuat = true;
+    } catch (e) { pilih.innerHTML = '<option value="">Gagal terhubung</option>'; }
+}
+
+async function loadJejakHpp() {
+    let sku = document.getElementById("jejak-sku").value;
+    let box = document.getElementById("jejak-isi");
+    if (!sku) { box.textContent = "Pilih barang terlebih dahulu."; return; }
+    box.textContent = "Menghitung jejak stok dan HPP...";
+    try {
+        let res = await kirimPost({ aksi: "report_jejak_hpp", sku: sku });
+        if (!sesi || document.getElementById("jejak-sku").value !== sku) return;
+        if (res.status !== "success") { box.textContent = res.message || "Gagal memuat jejak."; return; }
+        box.innerHTML = htmlJejakHpp(res);
+    } catch (e) { box.textContent = "Gagal terhubung ke server."; }
+}
+
+function angkaJejak(n) { return Number(n || 0).toLocaleString("id-ID", { maximumFractionDigits: 4 }); }
+function uangJejak(n) { return Number(n || 0).toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+function htmlJejakHpp(d) {
+    let baris = (d.jejak || []).map((e, i) => {
+        let jenis = e.jenis === "saldo_awal" ? "Saldo awal" : e.jenis === "masuk" ? "Barang masuk" :
+            (e.tipe_keluar || "Barang keluar");
+        let waktu = e.waktu || (e.jenis === "saldo_awal" ? "Sebelum transaksi baru" : "—");
+        let tgl = e.tanggal || "—";
+        let status = e.batal ? "Batal (tidak dihitung)" : e.selisih ? "⚠ HPP berbeda" : "Aktif";
+        return `<tr class="${e.selisih ? 'jejak-selisih' : ''}"><td>${i + 1}</td><td>${esc(waktu)}</td><td>${esc(tgl)}</td><td>${esc(jenis)}</td>
+          <td>${esc(e.nomor)}</td><td>${esc(e.pihak || "")}</td><td class="num">${e.qty_masuk ? angkaJejak(e.qty_masuk) : "—"}</td>
+          <td class="num">${e.qty_keluar ? angkaJejak(e.qty_keluar) : "—"}</td><td class="num">${e.jenis === "masuk" ? uangJejak(e.harga) : "—"}</td>
+          <td class="num">${angkaJejak(e.stok_sebelum)} → ${angkaJejak(e.stok_sesudah)}</td>
+          <td class="num">${uangJejak(e.hpp_sebelum)} → ${uangJejak(e.hpp_sesudah)}</td>
+          <td class="num">${e.hpp_tercatat === null ? "—" : uangJejak(e.hpp_tercatat)}</td><td>${esc(status)}</td></tr>`;
+    }).join("");
+    let arsip = (d.bukti_arsip || []).map(a => `<tr><td>${esc(a.tanggal || "—")}</td><td>${esc(a.nomor)}</td><td>${esc(a.pemasok)}</td><td class="num">${angkaJejak(a.jumlah)}</td><td class="num">${uangJejak(a.harga)}</td></tr>`).join("");
+    let peringatan = (d.peringatan || []).map(p => `<p class="panel-info" style="background:#fff3cd;color:#664d03;">${esc(p)}</p>`).join("");
+    let master = d.master ? `Master_Stok: ${angkaJejak(d.master.stok)} unit, HPP ${uangJejak(d.master.hpp)}.` : "SKU belum ada di Master_Stok.";
+    return `${peringatan}<p><b>${esc(d.sku)} — ${esc(d.nama)}</b> • Diperbarui ${esc(d.diperbarui)} WIB</p>
+      <p>Hasil jejak: <b>${angkaJejak(d.hitung.stok)} unit</b>, HPP rata-rata <b>Rp${uangJejak(d.hitung.hpp)}</b>. ${esc(master)}</p>
+      <p class="catatan-kecil">Urutan berdasarkan waktu input, bukan tanggal invoice. HPP barang keluar adalah HPP sebelum stok berkurang. Baris Batal ditampilkan tetapi tidak mengubah stok/HPP. Selisih menandai HPP tersimpan yang berbeda dari hasil hitung; periksa sumbernya sebelum koreksi.</p>
+      <div class="jejak-table-wrap"><table class="jejak-table"><thead><tr><th>No</th><th>Waktu input</th><th>Tanggal invoice</th><th>Jenis</th><th>Invoice / sumber</th><th>Pemasok / pembeli</th><th class="num">Masuk</th><th class="num">Keluar</th><th class="num">Harga beli</th><th class="num">Stok sebelum → sesudah</th><th class="num">HPP sebelum → sesudah</th><th class="num">HPP tercatat</th><th>Status</th></tr></thead><tbody>${baris || '<tr><td colspan="13">Belum ada transaksi.</td></tr>'}</tbody></table></div>
+      <h4>Bukti pembelian lama di arsip</h4><p class="catatan-kecil">Untuk memeriksa asal saldo awal. Baris arsip dapat juga tercatat ulang sebagai invoice baru, sehingga tidak dijumlahkan lagi pada jejak di atas.</p>
+      <div class="jejak-table-wrap"><table><thead><tr><th>Tanggal</th><th>Invoice</th><th>Pemasok</th><th class="num">Jumlah</th><th class="num">Harga beli/unit</th></tr></thead><tbody>${arsip || '<tr><td colspan="5">Tidak ada baris arsip untuk barang ini.</td></tr>'}</tbody></table></div>`;
+}
 
 function kompak(n) {
     n = Number(n) || 0;
