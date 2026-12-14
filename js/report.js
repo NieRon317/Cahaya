@@ -65,12 +65,15 @@ function htmlJejakHpp(d) {
         let waktu = e.waktu || (e.jenis === "saldo_awal" ? "Sebelum transaksi baru" : "—");
         let tgl = e.tanggal || "—";
         let status = e.batal ? "Batal (tidak dihitung)" : e.selisih ? "⚠ HPP berbeda" : "Aktif";
-        return `<tr class="${e.selisih ? 'jejak-selisih' : ''}"><td>${i + 1}</td><td>${esc(waktu)}</td><td>${esc(tgl)}</td><td>${esc(jenis)}</td>
+        let warna = e.batal ? "jejak-netral" : e.jenis === "saldo_awal" ? "jejak-netral" :
+            e.jenis === "masuk" ? "jejak-masuk" : e.tipe_keluar === "Penjualan" ? "jejak-jual" :
+            e.tipe_keluar === "Rusak / Hilang" ? "jejak-rusak" : "jejak-netral";
+        return `<tr class="${warna}"><td>${i + 1}</td><td>${esc(waktu)}</td><td>${esc(tgl)}</td><td>${esc(jenis)}</td>
           <td>${esc(e.nomor)}</td><td>${esc(e.pihak || "")}</td><td class="num">${e.qty_masuk ? angkaJejak(e.qty_masuk) : "—"}</td>
           <td class="num">${e.qty_keluar ? angkaJejak(e.qty_keluar) : "—"}</td><td class="num">${e.jenis === "masuk" ? uangJejak(e.harga) : "—"}</td>
           <td class="num">${angkaJejak(e.stok_sebelum)} → ${angkaJejak(e.stok_sesudah)}</td>
           <td class="num">${uangJejak(e.hpp_sebelum)} → ${uangJejak(e.hpp_sesudah)}</td>
-          <td class="num">${e.hpp_tercatat === null ? "—" : uangJejak(e.hpp_tercatat)}</td><td>${esc(status)}</td></tr>`;
+          <td class="num">${e.hpp_tercatat === null ? "—" : uangJejak(e.hpp_tercatat)}</td><td>${e.selisih ? `<span class="jejak-status-beda">${esc(status)}</span>` : esc(status)}</td></tr>`;
     }).join("");
     let arsip = (d.bukti_arsip || []).map(a => `<tr><td>${esc(a.tanggal || "—")}</td><td>${esc(a.nomor)}</td><td>${esc(a.pemasok)}</td><td class="num">${angkaJejak(a.jumlah)}</td><td class="num">${uangJejak(a.harga)}</td></tr>`).join("");
     let peringatan = (d.peringatan || []).map(p => `<p class="panel-info" style="background:#fff3cd;color:#664d03;">${esc(p)}</p>`).join("");
