@@ -235,7 +235,15 @@
     <!-- ================= TAB STOK ================= -->
     <div id="tab-stok" class="tab-panel">
         <h3>📊 Daftar Master Stok Gudang</h3>
-        <button type="button" class="btn btn-small btn-gray" id="btn-cetak-stok" onclick="cetakStokGudang()" disabled>🖨️ Print Stok Gudang</button>
+        <div class="rep-controls">
+            <label for="urut-stok">Urutkan:</label>
+            <select id="urut-stok" aria-label="Urutan stok gudang" onchange="aturUrutanStok(this.value)" disabled>
+                <option value="nama">Nama barang A–Z</option>
+                <option value="sedikit">Stok paling sedikit</option>
+                <option value="banyak">Stok paling banyak</option>
+            </select>
+            <button type="button" class="btn btn-small btn-gray" id="btn-cetak-stok" onclick="cetakStokGudang()" disabled>🖨️ Print Stok Gudang</button>
+        </div>
         <table>
             <thead>
                 <tr>
@@ -487,7 +495,7 @@
 <script src="js/util.js?v=11" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/api.js?v=11" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/auth.js?v=14" onerror="gagalMuatFile(this.src)"></script>
-<script src="js/stok.js?v=14" onerror="gagalMuatFile(this.src)"></script>
+<script src="js/stok.js?v=15" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/hitung.js?v=11" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/masuk.js?v=11" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/keluar.js?v=14" onerror="gagalMuatFile(this.src)"></script>
