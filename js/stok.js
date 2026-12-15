@@ -4,7 +4,7 @@ let dataStokGudang = [];
 let urutanStok = "nama";
 
 function aturUrutanStok(urutan) {
-    if (!["nama", "sedikit", "banyak"].includes(urutan)) return;
+    if (!["nama", "sedikit", "banyak", "prioritas"].includes(urutan)) return;
     urutanStok = urutan;
     renderStokGudang();
 }
@@ -19,9 +19,12 @@ function renderStokGudang() {
         return;
     }
     let namaUrut = (a, b) => String(a.nama_barang || "").localeCompare(String(b.nama_barang || ""), "id", { sensitivity: "base" });
+    let tingkatStatus = { Habis: 0, Menipis: 1, Aman: 2 };
     [...dataStokGudang].sort((a, b) => {
         if (urutanStok === "sedikit") return (Number(a.stok) || 0) - (Number(b.stok) || 0) || namaUrut(a, b);
         if (urutanStok === "banyak") return (Number(b.stok) || 0) - (Number(a.stok) || 0) || namaUrut(a, b);
+        if (urutanStok === "prioritas") return (tingkatStatus[a.status] ?? 3) - (tingkatStatus[b.status] ?? 3) ||
+            (Number(a.stok) || 0) - (Number(b.stok) || 0) || namaUrut(a, b);
         return namaUrut(a, b);
     }).forEach(row => {
         let ikon = row.status === "Habis" ? "🔴" : (row.status === "Menipis" ? "🟡" : "🟢");
