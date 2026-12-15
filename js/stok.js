@@ -1,11 +1,50 @@
 // js/stok.js - Tab Stok Gudang + dropdown barang
 FILE_VERSI["stok"] = "v11";
+let dataStokGudang = [];
+let urutanStok = "nama";
+
+function aturUrutanStok(urutan) {
+    if (!["nama", "sedikit", "banyak"].includes(urutan)) return;
+    urutanStok = urutan;
+    renderStokGudang();
+}
+
+function renderStokGudang() {
+    let tbody = document.getElementById("tabel-stok-body");
+    let tombolCetak = document.getElementById("btn-cetak-stok");
+    tbody.innerHTML = "";
+    if (dataStokGudang.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Belum ada data stok tersedia.</td></tr>';
+        tombolCetak.disabled = true;
+        return;
+    }
+    let namaUrut = (a, b) => String(a.nama_barang || "").localeCompare(String(b.nama_barang || ""), "id", { sensitivity: "base" });
+    [...dataStokGudang].sort((a, b) => {
+        if (urutanStok === "sedikit") return (Number(a.stok) || 0) - (Number(b.stok) || 0) || namaUrut(a, b);
+        if (urutanStok === "banyak") return (Number(b.stok) || 0) - (Number(a.stok) || 0) || namaUrut(a, b);
+        return namaUrut(a, b);
+    }).forEach(row => {
+        let ikon = row.status === "Habis" ? "🔴" : (row.status === "Menipis" ? "🟡" : "🟢");
+        let tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td>${esc(row.nama_barang) || '-'}</td>
+            <td>${esc(row.kategori) || '-'}</td>
+            <td class="num"><strong>${row.stok || 0}</strong></td>
+            <td>${ikon} ${esc(row.status) || '-'}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+    tombolCetak.disabled = false;
+}
 
 // ---------- load data stok ----------
 async function loadData() {
     let tbodyStok = document.getElementById("tabel-stok-body");
     let tombolCetak = document.getElementById("btn-cetak-stok");
+    let pilihanUrut = document.getElementById("urut-stok");
+    dataStokGudang = [];
     tombolCetak.disabled = true;
+    pilihanUrut.disabled = true;
     tbodyStok.innerHTML = '<tr><td colspan="4" style="text-align: center;">Memuat data...</td></tr>';
 
     try {
@@ -19,25 +58,9 @@ async function loadData() {
             if (punyaMenu("barang_masuk") && document.getElementById("container-item-list").children.length === 0) tambahBarisItem();
             if (punyaMenu("barang_keluar") && document.getElementById("container-keluar-list").children.length === 0) tambahBarisKeluar();
 
-            tbodyStok.innerHTML = "";
-            if (!result.dataStok || result.dataStok.length === 0) {
-                tbodyStok.innerHTML = '<tr><td colspan="4" style="text-align:center;">Belum ada data stok tersedia.</td></tr>';
-            } else {
-                [...result.dataStok].sort((a, b) =>
-                    String(a.nama_barang || "").localeCompare(String(b.nama_barang || ""), "id", { sensitivity: "base" })
-                ).forEach(row => {
-                    let ikon = row.status === "Habis" ? "🔴" : (row.status === "Menipis" ? "🟡" : "🟢");
-                    let tr = document.createElement("tr");
-                    tr.innerHTML = `
-                        <td>${esc(row.nama_barang) || '-'}</td>
-                        <td>${esc(row.kategori) || '-'}</td>
-                        <td class="num"><strong>${row.stok || 0}</strong></td>
-                        <td>${ikon} ${esc(row.status) || '-'}</td>
-                    `;
-                    tbodyStok.appendChild(tr);
-                });
-                tombolCetak.disabled = false;
-            }
+            dataStokGudang = result.dataStok || [];
+            renderStokGudang();
+            pilihanUrut.disabled = dataStokGudang.length === 0;
             debug("DATA OK: " + (result.dataStok || []).length + " baris stok");
         } else {
             tbodyStok.innerHTML = '<tr><td colspan="4" style="text-align:center;color:red;">' + esc(result.message || "Gagal memuat data") + '</td></tr>';
