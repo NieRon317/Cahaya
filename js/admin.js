@@ -8,6 +8,8 @@ let adminTargetReset = "";
 let adminBarangPending = { sig: "", id: "" };
 let adminHargaPending = { sig: "", id: "" };
 let adminBarangData = [];
+let adminBarangDimuat = false;
+let adminSubmenu = "user";
 
 function byId(id) { return document.getElementById(id); }
 
@@ -23,11 +25,29 @@ function adminTampil() {
     login.style.display = "none"; isi.style.display = "block";
     let bolehUser = punyaIzin("kelola_user");
     let bolehBarang = punyaIzin("kelola_barang");
-    byId("admin-bagian-user").style.display = bolehUser ? "block" : "none";
-    byId("admin-bagian-barang").style.display = bolehBarang ? "block" : "none";
+    byId("admin-subnav").hidden = !(bolehUser || bolehBarang);
+    byId("admin-subbtn-user").hidden = !bolehUser;
+    byId("admin-subbtn-barang").hidden = !bolehBarang;
+    if (!bolehUser) byId("admin-bagian-user").hidden = true;
+    if (!bolehBarang) byId("admin-bagian-barang").hidden = true;
     byId("admin-tanpa-fitur").style.display = (bolehUser || bolehBarang) ? "none" : "block";
-    if (bolehUser) adminMuatUser();
-    if (bolehBarang) adminMuatBarang();
+    if (bolehUser || bolehBarang) adminBukaSubMenu((adminSubmenu === "user" && bolehUser) || (adminSubmenu === "barang" && bolehBarang) ? adminSubmenu : (bolehUser ? "user" : "barang"));
+}
+
+function adminBukaSubMenu(id) {
+    if (!adminTerbuka || !["user", "barang"].includes(id) || !punyaIzin(id === "user" ? "kelola_user" : "kelola_barang")) return;
+    adminSubmenu = id;
+    ["user", "barang"].forEach(n => {
+        let aktif = n === id;
+        let tombol = byId("admin-subbtn-" + n);
+        let panel = byId("admin-bagian-" + n);
+        tombol.classList.toggle("active", aktif);
+        tombol.setAttribute("aria-selected", aktif ? "true" : "false");
+        panel.hidden = !aktif;
+        panel.classList.toggle("active", aktif);
+    });
+    if (id === "user" && !adminData) adminMuatUser();
+    if (id === "barang" && !adminBarangDimuat) adminMuatBarang();
 }
 
 async function adminMasuk(event) {
@@ -58,6 +78,8 @@ async function adminKunci() {
 function adminReset() {
     adminTerbuka = false;
     adminData = null;
+    adminBarangDimuat = false;
+    adminSubmenu = "user";
     let tb = byId("admin-user-body"); if (tb) tb.innerHTML = "";
     let bb = byId("admin-barang-body"); if (bb) bb.innerHTML = "";
     adminBarangData = [];
@@ -79,6 +101,7 @@ async function adminMuatBarang() {
         }
         let barang = res.barang || [];
         adminBarangData = barang;
+        adminBarangDimuat = true;
         tbody.innerHTML = barang.length ? barang.map((b, i) => '<tr class="' + (b.aktif ? '' : 'baris-nonaktif') + '" data-index="' + i + '">' +
             '<td>' + esc(b.nama) + '</td><td>' + esc(b.kategori) +
             '</td><td>' + esc(b.satuan || 'Pcs') + '</td><td>' +
