@@ -190,7 +190,7 @@ function renderReport() {
             <label><input type="radio" name="rep-mode" value="jual" ${reportMode === "jual" ? "checked" : ""} onchange="setReportMode(this.value)"> Penjualan saja</label>
             <label><input type="radio" name="rep-mode" value="lain" ${reportMode === "lain" ? "checked" : ""} onchange="setReportMode(this.value)"> Pemakaian, rusak, retur (tanpa penjualan)</label>
             <select id="rep-urut" onchange="setReportUrut(this.value)">
-                <option value="laris" ${reportUrut === "laris" ? "selected" : ""}>Urut: Terlaris (12 bln)</option>
+                <option value="laris" ${reportUrut === "laris" ? "selected" : ""}>Urut: Terlaris (12 bln termasuk bulan ini)</option>
                 <option value="restock" ${reportUrut === "restock" ? "selected" : ""}>Urut: Paling perlu restock</option>
                 <option value="nama" ${reportUrut === "nama" ? "selected" : ""}>Urut: Nama A–Z</option>
             </select>
@@ -245,7 +245,7 @@ function susunDaftarBarang() {
     let list = d.barang.map(b => {
         let arr = reportMode === "jual" ? b.jual : b.lain;
         let total12 = 0;
-        for (let i = 0; i < n - 1; i++) total12 += arr[i];
+        for (let i = Math.max(0, n - 12); i < n; i++) total12 += arr[i]; // 12 bulan terakhir, termasuk bulan berjalan
         let avg3 = (arr[n - 2] + arr[n - 3] + arr[n - 4]) / 3;                   // 3 bulan penuh terakhir
         let avgJual = (b.jual[n - 2] + b.jual[n - 3] + b.jual[n - 4]) / 3;       // perkiraan stok cukup SELALU dari penjualan
         return { b: b, arr: arr, total12: total12, ini: arr[n - 1], avg3: avg3, cover: avgJual > 0 ? b.stok / avgJual : null };
@@ -271,7 +271,7 @@ function kartuBarangHTML(x) {
         <div class="rep-card">
             <div class="rep-card-head"><strong>${esc(x.b.nama)}</strong><span class="rep-unit">${esc(x.b.satuan)}</span></div>
             ${barChartSVG(labelPendek, x.arr, { mini: true, fmt: kompak, judulLabel: labelPenuh, tip: v => kompak(v) + " " + x.b.satuan })}
-            <div class="rep-stat">Total 12 bln: <b>${kompak(x.total12)}</b> • Bulan ini: <b>${kompak(x.ini)}</b> • Rata-rata 3 bln: <b>${kompak(x.avg3)}</b>/bln</div>
+            <div class="rep-stat">Total 12 bln termasuk bulan ini: <b>${kompak(x.total12)}</b> • Bulan ini: <b>${kompak(x.ini)}</b> • Rata-rata 3 bln: <b>${kompak(x.avg3)}</b>/bln</div>
             <div class="rep-stat">Stok sekarang: <b>${kompak(x.b.stok)}</b> ${esc(x.b.satuan)}${badge}</div>
         </div>`;
 }
@@ -300,7 +300,7 @@ function htmlReportCetak() {
     let labels = d.bulan.map(k => labelBulan(k, false));
     let list = susunDaftarBarang();
     let modeTxt = reportMode === "jual" ? "Penjualan saja" : "Pemakaian, rusak, retur (tanpa penjualan)";
-    let urutTxt = { laris: "Terlaris (12 bln)", restock: "Paling perlu restock", nama: "Nama A–Z" }[reportUrut] || "";
+    let urutTxt = { laris: "Terlaris (12 bln termasuk bulan ini)", restock: "Paling perlu restock", nama: "Nama A–Z" }[reportUrut] || "";
     let cariTxt = reportCari.trim() ? " • Pencarian: \"" + esc(reportCari.trim()) + "\"" : "";
 
     let barisBulan = d.bulan.map((k, i) => `
