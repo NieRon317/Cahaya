@@ -318,7 +318,11 @@
                 <button class="btn btn-small btn-gray" onclick="adminKunci(); adminTampil();">🔒 Kunci sekarang</button>
             </div>
 
-            <div id="admin-bagian-user">
+            <div id="admin-subnav" class="report-subnav" role="tablist" aria-label="Bagian Admin" hidden>
+                <button type="button" id="admin-subbtn-user" class="report-subbtn active" role="tab" aria-controls="admin-bagian-user" aria-selected="true" onclick="adminBukaSubMenu('user')">Kelola User</button>
+                <button type="button" id="admin-subbtn-barang" class="report-subbtn" role="tab" aria-controls="admin-bagian-barang" aria-selected="false" onclick="adminBukaSubMenu('barang')">Kelola Barang</button>
+            </div>
+            <section id="admin-bagian-user" class="report-subpanel active" role="tabpanel" aria-labelledby="admin-subbtn-user">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
                     <h3 style="flex:1;">👥 Kelola User</h3>
                     <button class="btn btn-small btn-success" onclick="adminTambah()">➕ Tambah User</button>
@@ -330,8 +334,8 @@
                     </thead>
                     <tbody id="admin-user-body"></tbody>
                 </table>
-            </div>
-            <div id="admin-bagian-barang" style="display:none;">
+            </section>
+            <section id="admin-bagian-barang" class="report-subpanel" role="tabpanel" aria-labelledby="admin-subbtn-barang" hidden>
                 <div style="display:flex;justify-content:space-between;align-items:center;">
                     <h3 style="flex:1;">📦 Kelola Barang</h3>
                     <button class="btn btn-small btn-success" onclick="adminBukaBarang()">➕ Tambah Barang</button>
@@ -343,7 +347,7 @@
                 </table>
                 <div class="dlg-aksi"><button id="btn-admin-barang-simpan" class="btn btn-success" onclick="adminSimpanHarga()" disabled>💾 Simpan Semua Perubahan</button></div>
                 <p class="catatan-kecil">Barang baru mulai dengan stok 0. Catat jumlah dan harga melalui menu Barang Masuk.</p>
-            </div>
+            </section>
             <div id="admin-tanpa-fitur" class="alert-info panel-info" style="display:none;">
                 Belum ada fitur Admin yang bisa Anda akses saat ini.
             </div>
@@ -491,7 +495,7 @@
 <script src="js/cetak.js?v=16" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/report.js?v=17" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/piutang.js?v=12" onerror="gagalMuatFile(this.src)"></script>
-<script src="js/admin.js?v=13" onerror="gagalMuatFile(this.src)"></script>
+<script src="js/admin.js?v=14" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/password.js?v=11" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/app.js?v=13" onerror="gagalMuatFile(this.src)"></script>
 
