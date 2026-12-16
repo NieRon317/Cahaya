@@ -17,7 +17,7 @@ async function loadPiutang() {
 }
 
 function renderPiutang() {
-    let d = piutangData, bolehBayar = punyaIzin("catat_pembayaran");
+    let d = piutangData, bolehBayar = punyaMenu("keuangan");
     let rows = d.piutang.map((v, i) => `<tr>
         <td>${esc(v.no_invoice)}</td><td>${esc(tglCetak(v.tanggal))}</td><td>${esc(v.pelanggan)}</td>
         <td class="num">${rp(v.total)}</td><td class="num">${rp(v.dibayar)}</td><td class="num"><b>${rp(v.sisa)}</b></td>
@@ -41,7 +41,7 @@ function renderPiutang() {
 }
 
 function bukaBayar(i) {
-    if (!punyaIzin("catat_pembayaran") || !piutangData || !piutangData.piutang[i]) return;
+    if (!punyaMenu("keuangan") || !piutangData || !piutangData.piutang[i]) return;
     piutangDipilih = piutangData.piutang[i];
     document.getElementById("piutang-judul").textContent = "Pembayaran " + piutangDipilih.no_invoice + " — sisa " + rp(piutangDipilih.sisa);
     document.getElementById("bayar-tanggal").value = hariIniWIB();
