@@ -16,14 +16,14 @@ function bukaTab(id) {
     document.getElementById("btn-" + id).classList.add("active");
     if (id === "tab-riwayat") loadRiwayat();
     if (id === "tab-report") { siapkanPilihanBulanan(); bukaSubReport(reportSubmenu); }
-    if (id === "tab-piutang") loadPiutang();
+    if (id === "tab-keuangan") bukaSubKeuangan(subKeuangan);
     if (id === "tab-admin") adminTampil();
 }
 function refreshSemua() {
     if (punyaMenu("stok_gudang") || punyaMenu("barang_masuk") || punyaMenu("barang_keluar")) loadData();
     if (document.getElementById("tab-riwayat").classList.contains("active")) loadRiwayat();
     if (document.getElementById("tab-report").classList.contains("active") && reportSubmenu === "planning") loadReport(false);
-    if (document.getElementById("tab-piutang").classList.contains("active")) loadPiutang();
+    if (document.getElementById("tab-keuangan").classList.contains("active")) bukaSubKeuangan(subKeuangan);
 }
 
 // ---------- keluar otomatis bila tidak ada aktivitas ----------
@@ -68,7 +68,7 @@ async function periksaAktivitas() {
 // ---------- start ----------
 window.onload = async function () {
     let lbl = document.getElementById("versi-web");
-    if (lbl) lbl.textContent = VERSI_WEB;
+    if (lbl) lbl.textContent = VERSI_TAMPIL;
     if (new URLSearchParams(location.search).get("debug") === "1") {
         document.getElementById("debug-wrap").style.display = "block";
     }
