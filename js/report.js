@@ -402,7 +402,21 @@ function htmlReportBulanan(d) {
       <h2>Barang dibeli</h2><table><thead><tr><th>No</th><th>SKU</th><th>Barang</th><th class="num">Jumlah</th><th>Satuan</th><th class="num">Nilai</th></tr></thead><tbody>${barisBeli || '<tr><td colspan="6">Tidak ada pembelian.</td></tr>'}</tbody></table>
       <h2>Pemasok</h2><table><thead><tr><th>No</th><th>Pemasok</th><th class="num">Invoice</th><th class="num">Total</th></tr></thead><tbody>${barisPemasok || '<tr><td colspan="4">Tidak ada pembelian.</td></tr>'}</tbody></table>
       <h2>Daftar invoice pembelian</h2><table><thead><tr><th>No</th><th>Tanggal</th><th>Nomor invoice</th><th>Pemasok</th><th class="num">Jumlah barang</th><th class="num">Total</th></tr></thead><tbody>${barisInvBeli || '<tr><td colspan="6">Tidak ada pembelian.</td></tr>'}</tbody></table>
-      <p class="rp-info">Pembelian mencakup arsip lama${p.termasuk_stok_awal ? ', termasuk stok awal' : ''}; transaksi yang juga tercatat di invoice baru dihitung sekali. ${p.tanggal_pengganti ? 'Jika tanggal invoice pembelian kosong, dipakai tanggal input/arsip. ' : ''}Nilai penjualan dikurangi pembelian bukan laba.</p></section></div>`;
+      <p class="rp-info">Pembelian mencakup arsip lama${p.termasuk_stok_awal ? ', termasuk stok awal' : ''}; transaksi yang juga tercatat di invoice baru dihitung sekali. ${p.tanggal_pengganti ? 'Jika tanggal invoice pembelian kosong, dipakai tanggal input/arsip. ' : ''}Nilai penjualan dikurangi pembelian bukan laba.</p></section>${htmlKeuanganBulanan(d, nama)}</div>`;
+}
+
+function htmlKeuanganBulanan(d, nama) {
+    let k = d.keuangan;
+    if (!k || k.status !== "success") return "";
+    return `<section class="rp-bagian rp-halaman-baru"><div class="rp-head"><div><h1>${esc(NAMA_TOKO)}</h1><div class="sub">Biaya &amp; Keuntungan Bulanan — ${esc(nama)}</div></div><div class="rp-meta">Dibuat: ${esc(d.diperbarui)} WIB</div></div>
+      <h2>Biaya &amp; Keuntungan</h2><table><tbody>
+      <tr><th>Penjualan</th><td class="num">${rp(k.penjualan)}</td></tr>
+      <tr><th>HPP barang terjual</th><td class="num">${rp(k.hpp)}</td></tr>
+      <tr><th>Laba kotor</th><td class="num">${rp(k.laba_kotor)}</td></tr>
+      <tr><th>Gaji</th><td class="num">${rp(k.gaji)}</td></tr>
+      <tr><th>Biaya operasional</th><td class="num">${rp(k.biaya_lain)}</td></tr>
+      <tr><th>Keuntungan setelah biaya tercatat</th><td class="num"><b>${rp(k.laba_setelah_biaya_tercatat)}</b></td></tr>
+      </tbody></table><p class="rp-info">Penjualan dan HPP mengikuti tanggal invoice; gaji dan biaya mengikuti tanggal bayar. Pembelian stok serta pelunasan hutang tidak dikurangkan lagi dari keuntungan.</p></section>`;
 }
 
 function cetakReportBulanan() {
@@ -456,7 +470,22 @@ function htmlReportTahunan(d) {
       <p class="rp-info">${cakupan} Angka 0 berarti tidak ada transaksi yang tercatat; data sebelum sistem aktif mungkin belum lengkap.</p>
       <table><thead><tr><th>Bulan</th><th class="num">Pembelian</th><th class="num">Invoice beli</th></tr></thead>
       <tbody>${barisBeli}<tr><th>Total tercatat</th><th class="num">${rp(p.total)}</th><th class="num">${p.jumlah_invoice}</th></tr></tbody></table>
-      <p class="rp-info">Pembelian termasuk ${p.termasuk_stok_awal ? 'stok awal dari arsip dan ' : ''}invoice masuk aktif; baris arsip yang juga ada di invoice baru dihitung sekali. Periode memakai tanggal invoice${p.tanggal_pengganti ? ', atau tanggal input/arsip jika tanggal invoice pembelian kosong' : ''}. Selisih penjualan dan pembelian bukan laba.</p></section></div>`;
+      <p class="rp-info">Pembelian termasuk ${p.termasuk_stok_awal ? 'stok awal dari arsip dan ' : ''}invoice masuk aktif; baris arsip yang juga ada di invoice baru dihitung sekali. Periode memakai tanggal invoice${p.tanggal_pengganti ? ', atau tanggal input/arsip jika tanggal invoice pembelian kosong' : ''}. Selisih penjualan dan pembelian bukan laba.</p></section>${htmlKeuanganTahunan(d, cakupan)}</div>`;
+}
+
+function htmlKeuanganTahunan(d, cakupan) {
+    let k = d.keuangan;
+    if (!k || !k.bulanan || !k.total) return "";
+    let baris = k.bulanan.map((m, i) => {
+        if (i >= d.bulan_sampai) return `<tr><td>${esc(BLN[i])}</td><td colspan="5">Belum berjalan</td></tr>`;
+        return `<tr><td>${esc(BLN[i])}</td><td class="num">${rp(m.penjualan)}</td><td class="num">${rp(m.hpp)}</td>
+          <td class="num">${rp(m.gaji)}</td><td class="num">${rp(m.biaya_lain)}</td><td class="num">${rp(m.laba_setelah_biaya_tercatat)}</td></tr>`;
+    }).join("");
+    return `<section class="rp-bagian rp-halaman-baru"><div class="rp-head"><div><h1>${esc(NAMA_TOKO)}</h1><div class="sub">Biaya &amp; Keuntungan Tahunan — ${d.tahun}</div></div><div class="rp-meta">Dibuat: ${esc(d.diperbarui)} WIB</div></div>
+      <p class="rp-info">${cakupan}</p><div style="overflow-x:auto"><table><thead><tr><th>Bulan</th><th class="num">Penjualan</th><th class="num">HPP</th><th class="num">Gaji</th><th class="num">Biaya</th><th class="num">Keuntungan</th></tr></thead>
+      <tbody>${baris}<tr><th>Total tercatat</th><th class="num">${rp(k.total.penjualan)}</th><th class="num">${rp(k.total.hpp)}</th>
+      <th class="num">${rp(k.total.gaji)}</th><th class="num">${rp(k.total.biaya_lain)}</th><th class="num">${rp(k.total.laba_setelah_biaya_tercatat)}</th></tr></tbody></table></div>
+      <p class="rp-info">Keuntungan = penjualan − HPP − gaji − biaya operasional. Penjualan/HPP memakai tanggal invoice; gaji/biaya memakai tanggal bayar.</p></section>`;
 }
 
 function cetakReportTahunan() {
