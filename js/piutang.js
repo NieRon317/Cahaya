@@ -40,7 +40,7 @@ function renderPiutang() {
       </div>`;
 }
 
-function bukaBayar(i) {
+async function bukaBayar(i) {
     if (!punyaMenu("keuangan") || !piutangData || !piutangData.piutang[i]) return;
     piutangDipilih = piutangData.piutang[i];
     document.getElementById("piutang-judul").textContent = "Pembayaran " + piutangDipilih.no_invoice + " — sisa " + rp(piutangDipilih.sisa);
@@ -48,11 +48,19 @@ function bukaBayar(i) {
     document.getElementById("bayar-tanggal").max = hariIniWIB();
     document.getElementById("bayar-nominal").value = piutangDipilih.sisa;
     document.getElementById("bayar-nominal").max = piutangDipilih.sisa;
-    document.getElementById("bayar-riwayat").innerHTML = piutangDipilih.riwayat.length ?
-        "Pembayaran sebelumnya: " + piutangDipilih.riwayat.map(b => `${esc(tglCetak(b.tanggal))} ${rp(b.nominal)} (${esc(b.oleh)})`).join("; ") : "Belum ada pembayaran sebelumnya.";
+    const riwayatBox = document.getElementById("bayar-riwayat");
+    riwayatBox.textContent = "Memuat riwayat pembayaran...";
     document.getElementById("piutang-form").style.display = "block";
     hapusPesanForm("piutang");
     document.getElementById("piutang-form").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const dipilih = piutangDipilih;
+    try {
+        const res = await kirimPost({ aksi: "piutang_riwayat", no_invoice: dipilih.no_invoice });
+        if (!sesi || piutangDipilih !== dipilih) return;
+        if (res.status !== "success") { riwayatBox.textContent = res.message || "Riwayat gagal dimuat."; return; }
+        riwayatBox.innerHTML = res.riwayat.length ?
+            "Pembayaran sebelumnya: " + res.riwayat.map(b => `${esc(tglCetak(b.tanggal))} ${rp(b.nominal)} (${esc(b.oleh)})`).join("; ") : "Belum ada pembayaran sebelumnya.";
+    } catch (e) { if (piutangDipilih === dipilih) riwayatBox.textContent = "Riwayat gagal dimuat."; }
 }
 
 async function simpanPembayaran(event) {
