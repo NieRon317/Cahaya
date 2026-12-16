@@ -1,6 +1,13 @@
 // js/masuk.js - Form Barang Masuk
 FILE_VERSI["masuk"] = "v11";
 
+function ubahSyaratMasuk() {
+    let tempo = document.getElementById("masuk-syarat").value === "Tempo";
+    document.getElementById("masuk-jatuh-wrap").hidden = !tempo;
+    document.getElementById("masuk-jatuh").required = tempo;
+    if (!tempo) document.getElementById("masuk-jatuh").value = "";
+}
+
 // ---------- barang masuk ----------
 function tambahBarisItem() {
     let container = document.getElementById("container-item-list");
@@ -40,6 +47,8 @@ async function submitData(event) {
         nama_toko: document.getElementById("nama_toko").value,
         tanggal_invoice: document.getElementById("tanggal_invoice").value,
         nomor_invoice: document.getElementById("nomor_invoice").value,
+        syarat_bayar: document.getElementById("masuk-syarat").value,
+        tanggal_jatuh_tempo: document.getElementById("masuk-jatuh").value,
         items: items
     };
 
@@ -54,6 +63,7 @@ async function submitData(event) {
             pesanForm("masuk", "✅ " + (result.message || "Berhasil disimpan") + tambahan, "success", result.duplikat ? 9000 : 6000);
             pendingMasuk = { sig: "", id: "" };
             document.getElementById("form-barang-masuk").reset();
+            ubahSyaratMasuk();
             document.getElementById("container-item-list").innerHTML = "";
             tambahBarisItem();
             loadData();
