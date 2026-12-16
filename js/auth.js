@@ -131,6 +131,7 @@ function logout(pesan, tanpaServer) {
     reportSubmenu = "bulanan";
     jejakBarangDimuat = false;
     piutangData = null;
+    resetKeuangan();
     document.getElementById("bulanan-isi").innerHTML = "";
     document.getElementById("tahunan-isi").innerHTML = "";
     document.getElementById("jejak-isi").innerHTML = "";
