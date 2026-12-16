@@ -9,7 +9,7 @@
         // Versi paket website ini + daftar file yang wajib termuat (dicek oleh js/app.js)
         var VERSI_WEB = "v11";
         var FILE_VERSI = {};
-        var FILE_WAJIB = ["config", "util", "api", "auth", "stok", "hitung", "masuk", "keluar", "riwayat", "cetak", "report", "piutang", "admin", "password", "app"];
+        var FILE_WAJIB = ["config", "util", "api", "auth", "stok", "hitung", "masuk", "keluar", "riwayat", "cetak", "report", "piutang", "keuangan", "admin", "password", "app"];
         function gagalMuatFile(src) {
             var d = document.getElementById("banner-error-file");
             if (!d) { d = document.createElement("div"); d.id = "banner-error-file"; document.body.insertBefore(d, document.body.firstChild); }
@@ -59,7 +59,7 @@
         <button class="tab-btn" id="btn-tab-riwayat" onclick="bukaTab('tab-riwayat')">🧾 Cetak Invoice</button>
         <button class="tab-btn" id="btn-tab-stok" onclick="bukaTab('tab-stok')">📊 Stok Gudang</button>
         <button class="tab-btn" id="btn-tab-report" onclick="bukaTab('tab-report')">📈 Report</button>
-        <button class="tab-btn" id="btn-tab-piutang" onclick="bukaTab('tab-piutang')">💳 Piutang</button>
+        <button class="tab-btn" id="btn-tab-keuangan" onclick="bukaTab('tab-keuangan')">💳 Keuangan</button>
         <button class="tab-btn" id="btn-tab-admin" onclick="bukaTab('tab-admin')">⚙️ Admin</button>
         <button class="btn btn-small" style="margin-left:auto;" onclick="refreshSemua()">🔄 Refresh Data</button>
     </div>
@@ -87,6 +87,13 @@
                     <div class="form-group">
                         <label>Nomor Invoice</label>
                         <input type="text" id="nomor_invoice" placeholder="Contoh: INV/2026/001" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Pembayaran</label>
+                        <select id="masuk-syarat" onchange="ubahSyaratMasuk()" required><option value="Lunas">Lunas</option><option value="Tempo">Tempo</option></select>
+                    </div>
+                    <div class="form-group" id="masuk-jatuh-wrap" hidden>
+                        <label>Tanggal jatuh tempo</label><input type="date" id="masuk-jatuh">
                     </div>
                 </div>
 
@@ -302,9 +309,22 @@
         </section>
     </div>
 
-    <div id="tab-piutang" class="tab-panel">
-        <h3>💳 Piutang</h3>
-        <div id="piutang-isi">Buka tab ini untuk memuat piutang...</div>
+    <div id="tab-keuangan" class="tab-panel">
+        <div class="report-subnav" role="tablist" aria-label="Bagian Keuangan">
+            <button type="button" id="keu-btn-tagihan" class="report-subbtn active" onclick="bukaSubKeuangan('tagihan')">Piutang &amp; Hutang</button>
+            <button type="button" id="keu-btn-biaya" class="report-subbtn" onclick="bukaSubKeuangan('biaya')">Gaji &amp; Biaya</button>
+            <button type="button" id="keu-btn-pegawai" class="report-subbtn" onclick="bukaSubKeuangan('pegawai')">Pegawai</button>
+        </div>
+        <section id="keu-panel-tagihan" class="report-subpanel">
+            <h3>Piutang Pelanggan</h3><div id="piutang-isi">Buka tab ini untuk memuat piutang...</div>
+            <h3 style="margin-top:24px">Hutang Supplier</h3><div id="hutang-isi">Memuat hutang...</div>
+        </section>
+        <section id="keu-panel-biaya" class="report-subpanel" hidden>
+            <h3>Gaji &amp; Biaya</h3><div id="gaji-biaya-isi">Buka bagian ini untuk memuat data...</div>
+        </section>
+        <section id="keu-panel-pegawai" class="report-subpanel" hidden>
+            <h3>Pegawai</h3><div id="pegawai-isi">Buka bagian ini untuk memuat data...</div>
+        </section>
     </div>
 
     <!-- ================= TAB ADMIN ================= -->
@@ -492,21 +512,22 @@
     </div>
 </div>
 
-<script src="js/config.js?v=12" onerror="gagalMuatFile(this.src)"></script>
+<script src="js/config.js?v=13" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/util.js?v=11" onerror="gagalMuatFile(this.src)"></script>
-<script src="js/api.js?v=11" onerror="gagalMuatFile(this.src)"></script>
-<script src="js/auth.js?v=14" onerror="gagalMuatFile(this.src)"></script>
+<script src="js/api.js?v=12" onerror="gagalMuatFile(this.src)"></script>
+<script src="js/auth.js?v=15" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/stok.js?v=16" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/hitung.js?v=11" onerror="gagalMuatFile(this.src)"></script>
-<script src="js/masuk.js?v=11" onerror="gagalMuatFile(this.src)"></script>
+<script src="js/masuk.js?v=12" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/keluar.js?v=14" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/riwayat.js?v=15" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/cetak.js?v=16" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/report.js?v=17" onerror="gagalMuatFile(this.src)"></script>
-<script src="js/piutang.js?v=12" onerror="gagalMuatFile(this.src)"></script>
+<script src="js/piutang.js?v=13" onerror="gagalMuatFile(this.src)"></script>
+<script src="js/keuangan.js?v=1" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/admin.js?v=14" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/password.js?v=11" onerror="gagalMuatFile(this.src)"></script>
-<script src="js/app.js?v=13" onerror="gagalMuatFile(this.src)"></script>
+<script src="js/app.js?v=14" onerror="gagalMuatFile(this.src)"></script>
 
 </body>
 </html>
