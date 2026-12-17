@@ -4,7 +4,7 @@ let subKeuangan = "tagihan";
 let hutangData = null, pegawaiData = null, gajiData = null, biayaData = null;
 let pegawaiEditId = "", pegawaiDilihat = "", hutangDipilih = "";
 let pendingHutang = { sig: "", id: "" }, pendingPegawai = { sig: "", id: "" };
-let pendingStatusPegawai = { sig: "", id: "" }, pendingCashbon = { sig: "", id: "" };
+let pendingStatusPegawai = { sig: "", id: "" };
 let pendingGaji = { sig: "", id: "" }, pendingBiaya = { sig: "", id: "" };
 
 function resetKeuangan() {
@@ -83,7 +83,7 @@ async function simpanHutang(e) {
     async () => { hutangDipilih = ""; await loadHutang(); });
 }
 
-// ---------- Pegawai & Cashbon ----------
+// ---------- Pegawai ----------
 async function loadPegawai() {
     let box = document.getElementById("pegawai-isi"); box.textContent = "Memuat pegawai...";
     try {
@@ -91,6 +91,7 @@ async function loadPegawai() {
         if (!sesi) return;
         if (res.status !== "success") { box.textContent = res.message || "Gagal memuat pegawai."; return; }
         pegawaiData = res; gajiData = null; renderPegawai();
+        if (pegawaiDilihat) await tampilDetailPegawai(pegawaiDilihat);
     } catch (e) { box.textContent = "Gagal terhubung ke server."; }
 }
 
@@ -102,12 +103,12 @@ function opsiPegawai(aktifSaja) {
 function renderPegawai() {
     let d = pegawaiData, rows = d.pegawai.map((p, i) => `<tr class="${p.aktif ? '' : 'baris-nonaktif'}">
       <td>${esc(p.nama)}</td><td>${esc(p.hp || '—')}</td><td>${p.aktif ? 'Aktif' : 'Tidak aktif'}</td>
-      <td class="num">${rp(p.saldo_cashbon)}</td><td><button class="btn btn-small" onclick="lihatPegawai(${i})">Riwayat</button>
+      <td><button class="btn btn-small" onclick="lihatPegawai(${i})">Riwayat</button>
       <button class="btn btn-small btn-gray" onclick="ubahPegawai(${i})">Ubah</button>
       <button class="btn btn-small ${p.aktif ? 'btn-danger' : 'btn-success'}" onclick="bukaStatusPegawai(${i})">${p.aktif ? 'Berhenti' : 'Masuk kembali'}</button></td></tr>`).join("");
     document.getElementById("pegawai-isi").innerHTML = `<p class="catatan-kecil">Data pegawai terpisah dari akun login. Nama wajib; data pribadi lain boleh kosong. Pegawai yang masuk kembali memakai ID yang sama.</p>
       <button class="btn btn-small" onclick="pegawaiBaru()">Tambah pegawai</button>
-      <div style="overflow-x:auto;margin-top:14px"><table><thead><tr><th>Nama</th><th>HP</th><th>Status</th><th class="num">Saldo cashbon</th><th>Aksi</th></tr></thead><tbody>${rows || '<tr><td colspan="5">Belum ada pegawai.</td></tr>'}</tbody></table></div>
+      <div style="overflow-x:auto;margin-top:14px"><table><thead><tr><th>Nama</th><th>HP</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${rows || '<tr><td colspan="4">Belum ada pegawai.</td></tr>'}</tbody></table></div>
       <form id="pegawai-form" class="form-card" style="display:none;margin-top:16px" onsubmit="simpanPegawaiWeb(event)">
         <h4 id="pegawai-form-judul">Tambah pegawai</h4>
         <div class="invoice-header">
@@ -124,21 +125,13 @@ function renderPegawai() {
       <form id="pegawai-status-form" class="form-card" style="display:none;margin-top:16px;max-width:500px" onsubmit="simpanStatusPegawai(event)">
         <h4 id="pegawai-status-judul"></h4><div class="form-group"><label id="pegawai-status-label">Tanggal</label><input id="pegawai-status-tanggal" type="date" required></div>
         <button type="submit" class="btn">Simpan status</button><button type="button" class="btn btn-gray" onclick="document.getElementById('pegawai-status-form').style.display='none'">Tutup</button></form>
-      <h4 style="margin-top:24px">Cashbon pegawai</h4>
-      <form id="cashbon-form" class="form-card" onsubmit="simpanCashbonWeb(event)">
-        <div class="invoice-header"><div class="form-group"><label>Pegawai</label><select id="cashbon-pegawai" required>${opsiPegawai(false)}</select></div>
-          <div class="form-group"><label>Aksi</label><select id="cashbon-jenis"><option value="Berikan">Berikan cashbon</option><option value="Kembali">Catat pengembalian tunai</option></select></div>
-          <div class="form-group"><label>Tanggal</label><input id="cashbon-tanggal" type="date" required></div>
-          <div class="form-group"><label>Nominal (Rp)</label><input id="cashbon-nominal" type="number" min="0.01" step="0.01" required></div>
-          <div class="form-group"><label>Catatan</label><input id="cashbon-catatan" maxlength="300"></div></div>
-        <button type="submit" class="btn">Simpan cashbon</button></form>
       <h4 style="margin-top:24px">Catat gaji</h4><form id="gaji-form" class="form-card" onsubmit="simpanGajiWeb(event)">
-        <div class="invoice-header"><div class="form-group"><label>Pegawai</label><select id="gaji-pegawai" onchange="hitungGajiWeb()" required>${opsiPegawai(false)}</select></div>
-          <div class="form-group"><label>Periode gaji</label><input id="gaji-periode" type="month" required></div>
+        <div class="invoice-header"><div class="form-group"><label>Pegawai</label><select id="gaji-pegawai" required>${opsiPegawai(false)}</select></div>
+          <div class="form-group"><label>Jenis periode</label><select id="gaji-jenis" onchange="aturPeriodeGajiWeb()"><option value="Mingguan">Mingguan (Senin–Sabtu)</option><option value="Bulanan">Bulanan</option></select></div>
+          <div class="form-group" id="gaji-minggu-wrap"><label>Senin awal periode</label><input id="gaji-minggu" type="date" onchange="aturPeriodeGajiWeb()" required><small id="gaji-rentang"></small></div>
+          <div class="form-group" id="gaji-bulan-wrap" hidden><label>Bulan gaji</label><input id="gaji-bulan" type="month"></div>
           <div class="form-group"><label>Tanggal bayar</label><input id="gaji-tanggal" type="date" required></div>
-          <div class="form-group"><label>Gaji total (Rp)</label><input id="gaji-total" type="number" min="0.01" step="0.01" oninput="hitungGajiWeb()" required></div>
-          <div class="form-group"><label>Potongan cashbon (Rp)</label><input id="gaji-potongan" type="number" min="0" step="0.01" value="0" oninput="hitungGajiWeb()" required><small id="gaji-saldo"></small></div>
-          <div class="form-group"><label>Uang gaji dibayar</label><strong id="gaji-dibayar">Rp 0</strong></div>
+          <div class="form-group"><label>Nominal gaji (Rp)</label><input id="gaji-total" type="number" min="0.01" step="0.01" required></div>
           <div class="form-group"><label>Metode pembayaran</label><select id="gaji-metode"><option>Tunai</option><option>Transfer</option><option>Lainnya</option></select></div>
           <div class="form-group"><label>Catatan</label><input id="gaji-catatan" maxlength="300"></div></div>
         <button type="submit" class="btn">Simpan gaji</button></form>
@@ -148,14 +141,16 @@ function renderPegawai() {
         <button type="button" class="btn btn-small btn-gray" id="gaji-print" onclick="cetakGaji()" disabled>Print</button></div>
       <div id="gaji-daftar-isi" class="catatan-kecil">Pilih bulan dan tahun, lalu tekan Tampilkan.</div>
       <div id="pegawai-detail" style="margin-top:18px"></div>`;
-    document.getElementById("cashbon-tanggal").value = hariIniWIB();
-    document.getElementById("cashbon-tanggal").max = hariIniWIB();
     document.getElementById("gaji-tanggal").value = hariIniWIB();
     document.getElementById("gaji-tanggal").max = hariIniWIB();
-    document.getElementById("gaji-periode").value = hariIniWIB().slice(0, 7);
+    document.getElementById("gaji-bulan").value = hariIniWIB().slice(0, 7);
+    document.getElementById("gaji-bulan").max = hariIniWIB().slice(0, 7);
+    let senin = new Date(hariIniWIB() + "T00:00:00Z");
+    senin.setUTCDate(senin.getUTCDate() - (senin.getUTCDay() + 6) % 7);
+    document.getElementById("gaji-minggu").value = senin.toISOString().slice(0, 10);
+    document.getElementById("gaji-minggu").max = hariIniWIB();
     document.getElementById("gaji-filter").max = hariIniWIB().slice(0, 7);
-    hitungGajiWeb();
-    if (pegawaiDilihat) tampilDetailPegawai();
+    aturPeriodeGajiWeb();
 }
 
 function pegawaiBaru() {
@@ -169,8 +164,13 @@ function pegawaiBaru() {
     f.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
-function ubahPegawai(i) {
-    let p = pegawaiData && pegawaiData.pegawai[i]; if (!p) return;
+async function ubahPegawai(i) {
+    let ringkas = pegawaiData && pegawaiData.pegawai[i]; if (!ringkas) return;
+    let res;
+    try { res = await kirimPost({ aksi: "pegawai_detail", id: ringkas.id }); }
+    catch (e) { showStatus("Gagal memuat data pegawai.", "error"); return; }
+    if (!sesi || res.status !== "success") { showStatus(res.message || "Gagal memuat data pegawai.", "error"); return; }
+    let p = res.pegawai;
     pegawaiEditId = p.id;
     document.getElementById("pegawai-form-judul").textContent = "Ubah data " + p.nama;
     ["ktp", "nama", "hp", "alamat", "tempat-lahir", "tanggal-lahir", "keluarga"].forEach((k, n) => {
@@ -208,39 +208,41 @@ async function simpanStatusPegawai(e) {
         async () => { await loadPegawai(); });
 }
 
-async function simpanCashbonWeb(e) {
-    e.preventDefault();
-    let id = k => document.getElementById("cashbon-" + k).value;
-    await aksiKeuangan({ aksi: "cashbon_simpan", id_pegawai: id("pegawai"), jenis: id("jenis"),
-        tanggal: id("tanggal"), nominal: Number(id("nominal")), catatan: id("catatan") },
-        pendingCashbon, "cashbon", async () => { await loadPegawai(); });
-}
-
 function lihatPegawai(i) {
     let p = pegawaiData && pegawaiData.pegawai[i]; if (!p) return;
     pegawaiDilihat = p.id;
-    tampilDetailPegawai();
+    tampilDetailPegawai(p.id);
 }
 
-function tampilDetailPegawai() {
-    let p = pegawaiData && pegawaiData.pegawai.find(x => x.id === pegawaiDilihat);
-    let box = document.getElementById("pegawai-detail"); if (!p || !box) return;
+async function tampilDetailPegawai(id) {
+    let box = document.getElementById("pegawai-detail"); if (!box) return;
+    box.textContent = "Memuat riwayat pegawai...";
+    let res;
+    try { res = await kirimPost({ aksi: "pegawai_detail", id: id }); }
+    catch (e) { if (pegawaiDilihat === id) box.textContent = "Gagal memuat riwayat pegawai."; return; }
+    if (!sesi || pegawaiDilihat !== id) return;
+    if (res.status !== "success") { box.textContent = res.message || "Gagal memuat riwayat pegawai."; return; }
+    let p = res.pegawai;
     let kerja = p.masa_kerja.map(m => `<li>${esc(tglCetak(m.mulai) || 'Tanggal mulai belum diketahui')} – ${m.berhenti ? esc(tglCetak(m.berhenti)) : 'sekarang'}</li>`).join("");
-    let cash = p.riwayat_cashbon.map(c => `<tr><td>${esc(tglCetak(c.tanggal))}</td><td>${esc(c.jenis)}</td><td class="num">${rp(c.nominal)}</td><td>${esc(c.catatan)}</td></tr>`).join("");
     box.innerHTML = `<div class="form-card"><h4>Riwayat ${esc(p.nama)}</h4><p>ID pegawai: ${esc(p.id)} • ID KTP: ${esc(p.id_ktp || '—')}</p>
       <p>Alamat: ${esc(p.alamat || '—')} • Tempat/tanggal lahir: ${esc(p.tempat_lahir || '—')} / ${esc(tglCetak(p.tanggal_lahir) || '—')}</p>
-      <p>Nomor keluarga: ${esc(p.nomor_keluarga || '—')}</p><h4>Masa kerja</h4><ul>${kerja || '<li>Belum ada</li>'}</ul>
-      <h4>Cashbon • sisa ${rp(p.saldo_cashbon)}</h4><div style="overflow-x:auto"><table><thead><tr><th>Tanggal</th><th>Aksi</th><th class="num">Nominal</th><th>Catatan</th></tr></thead><tbody>${cash || '<tr><td colspan="4">Belum ada cashbon.</td></tr>'}</tbody></table></div></div>`;
+      <p>Nomor keluarga: ${esc(p.nomor_keluarga || '—')}</p><h4>Masa kerja</h4><ul>${kerja || '<li>Belum ada</li>'}</ul></div>`;
 }
 
 // ---------- Gaji: hanya daftar bulan yang diminta ----------
-function hitungGajiWeb() {
-    let total = Number(document.getElementById("gaji-total").value) || 0;
-    let potong = Number(document.getElementById("gaji-potongan").value) || 0;
-    document.getElementById("gaji-dibayar").textContent = rp(total - potong);
-    let id = document.getElementById("gaji-pegawai").value;
-    let p = pegawaiData && pegawaiData.pegawai.find(x => x.id === id);
-    document.getElementById("gaji-saldo").textContent = "Saldo cashbon: " + rp(p ? p.saldo_cashbon : 0);
+function aturPeriodeGajiWeb() {
+    let mingguan = document.getElementById("gaji-jenis").value === "Mingguan";
+    document.getElementById("gaji-minggu-wrap").hidden = !mingguan;
+    document.getElementById("gaji-bulan-wrap").hidden = mingguan;
+    document.getElementById("gaji-minggu").required = mingguan;
+    document.getElementById("gaji-bulan").required = !mingguan;
+    let awal = document.getElementById("gaji-minggu").value;
+    let info = document.getElementById("gaji-rentang");
+    if (!awal) { info.textContent = "Pilih hari Senin."; return; }
+    let senin = new Date(awal + "T00:00:00Z");
+    if (senin.getUTCDay() !== 1) { info.textContent = "Tanggal awal harus hari Senin."; return; }
+    senin.setUTCDate(senin.getUTCDate() + 5);
+    info.textContent = "Periode: " + tglCetak(awal) + " sampai " + tglCetak(senin.toISOString().slice(0, 10));
 }
 
 function filterKeuanganBerubah(jenis) {
@@ -265,17 +267,25 @@ async function loadGajiDaftar() {
 
 function renderGajiDaftar() {
     let d = gajiData;
-    let rows = d.gaji.map(g => `<tr><td>${esc(tglCetak(g.tanggal))}</td><td>${esc(g.periode)}</td><td>${esc(g.nama)}</td>
-      <td class="num">${rp(g.total)}</td><td class="num">${rp(g.potongan)}</td><td class="num">${rp(g.dibayar)}</td><td>${esc(g.metode)}</td></tr>`).join("");
-    document.getElementById("gaji-daftar-isi").innerHTML = `<p>${d.gaji.length} pembayaran gaji • Total gaji <b>${rp(d.total)}</b> • Potongan cashbon ${rp(d.total_potongan)} • Uang dibayar ${rp(d.total_dibayar)}</p>
-      <div style="overflow-x:auto"><table><thead><tr><th>Tanggal bayar</th><th>Periode gaji</th><th>Pegawai</th><th class="num">Gaji total</th><th class="num">Potongan cashbon</th><th class="num">Dibayar</th><th>Metode</th></tr></thead><tbody>${rows || '<tr><td colspan="7">Tidak ada gaji pada bulan ini.</td></tr>'}</tbody></table></div>`;
+    let rows = d.gaji.map(g => `<tr><td>${esc(tglCetak(g.tanggal))}</td><td>${esc(g.jenis_periode)}</td><td>${esc(labelPeriodeGaji(g))}</td><td>${esc(g.nama)}</td>
+      <td class="num">${rp(g.total)}</td><td>${esc(g.metode)}</td><td>${esc(g.catatan || '')}</td></tr>`).join("");
+    document.getElementById("gaji-daftar-isi").innerHTML = `<p>${d.gaji.length} pembayaran gaji • Total gaji <b>${rp(d.total)}</b></p>
+      <div style="overflow-x:auto"><table><thead><tr><th>Tanggal bayar</th><th>Jenis</th><th>Periode kerja</th><th>Pegawai</th><th class="num">Nominal gaji</th><th>Metode</th><th>Catatan</th></tr></thead><tbody>${rows || '<tr><td colspan="7">Tidak ada gaji pada bulan ini.</td></tr>'}</tbody></table></div>`;
     document.getElementById("gaji-print").disabled = false;
+}
+
+function labelPeriodeGaji(g) {
+    return g.jenis_periode === "Mingguan" ? tglCetak(g.periode) + " – " + tglCetak(g.periode_akhir) : g.periode;
 }
 
 async function simpanGajiWeb(e) {
     e.preventDefault(); let v = k => document.getElementById("gaji-" + k).value;
-    await aksiKeuangan({ aksi: "gaji_simpan", id_pegawai: v("pegawai"), periode: v("periode"),
-        tanggal: v("tanggal"), total: Number(v("total")), potongan: Number(v("potongan")),
+    let jenis = v("jenis"), periode = jenis === "Mingguan" ? v("minggu") : v("bulan");
+    if (jenis === "Mingguan" && new Date(periode + "T00:00:00Z").getUTCDay() !== 1) {
+        showStatus("Awal periode mingguan harus hari Senin.", "error"); return;
+    }
+    await aksiKeuangan({ aksi: "gaji_simpan", id_pegawai: v("pegawai"), jenis_periode: jenis, periode: periode,
+        tanggal: v("tanggal"), total: Number(v("total")),
         metode: v("metode"), catatan: v("catatan") }, pendingGaji, "gaji",
         async () => { await loadPegawai(); });
 }
@@ -283,10 +293,10 @@ async function simpanGajiWeb(e) {
 // ---------- Biaya: form langsung siap, daftar hanya bulan yang diminta ----------
 function renderBiaya() {
     biayaData = null;
-    document.getElementById("gaji-biaya-isi").innerHTML = `<p class="catatan-kecil">Catat biaya operasional saat sudah dibayar. Pembelian stok tetap lewat Barang Masuk; cashbon dan gaji ada di Pegawai.</p>
+    document.getElementById("gaji-biaya-isi").innerHTML = `<p class="catatan-kecil">Catat biaya operasional saat sudah dibayar. Pembelian stok tetap lewat Barang Masuk; gaji ada di Pegawai.</p>
       <div class="form-card"><h4>Catat biaya</h4><form id="biaya-form" onsubmit="simpanBiayaWeb(event)">
         <div class="invoice-header"><div class="form-group"><label>Tanggal bayar</label><input id="biaya-tanggal" type="date" required></div>
-          <div class="form-group"><label>Kategori</label><input id="biaya-kategori" list="biaya-kategori-pilihan" maxlength="80" required><datalist id="biaya-kategori-pilihan"><option value="Sewa"><option value="Listrik"><option value="Air"><option value="Internet"><option value="Ongkir"><option value="Transport"><option value="Perlengkapan"><option value="Lainnya"></datalist></div>
+          <div class="form-group"><label>Biaya</label><input id="biaya-kategori" list="biaya-kategori-pilihan" maxlength="80" required><datalist id="biaya-kategori-pilihan"><option value="Sewa"><option value="Listrik"><option value="Air"><option value="Internet"><option value="Ongkir"><option value="Transport"><option value="Perlengkapan"><option value="Lainnya"></datalist></div>
           <div class="form-group"><label>Penerima</label><input id="biaya-penerima" maxlength="150" required></div>
           <div class="form-group"><label>Nominal (Rp)</label><input id="biaya-nominal" type="number" min="0.01" step="0.01" required></div>
           <div class="form-group"><label>Metode pembayaran</label><select id="biaya-metode"><option>Tunai</option><option>Transfer</option><option>Lainnya</option></select></div>
@@ -321,7 +331,7 @@ function renderBiayaDaftar() {
     let rows = d.biaya.map(b => `<tr><td>${esc(tglCetak(b.tanggal))}</td><td>${esc(b.kategori)}</td><td>${esc(b.penerima)}</td>
       <td class="num">${rp(b.nominal)}</td><td>${esc(b.metode)}</td><td>${esc(b.keterangan)}</td></tr>`).join("");
     document.getElementById("biaya-daftar-isi").innerHTML = `<p>${d.biaya.length} biaya • Total <b>${rp(d.total)}</b></p>
-      <div style="overflow-x:auto"><table><thead><tr><th>Tanggal bayar</th><th>Kategori</th><th>Penerima</th><th class="num">Nominal</th><th>Metode</th><th>Keterangan</th></tr></thead><tbody>${rows || '<tr><td colspan="6">Tidak ada biaya pada bulan ini.</td></tr>'}</tbody></table></div>`;
+      <div style="overflow-x:auto"><table><thead><tr><th>Tanggal bayar</th><th>Biaya</th><th>Penerima</th><th class="num">Nominal</th><th>Metode</th><th>Keterangan</th></tr></thead><tbody>${rows || '<tr><td colspan="6">Tidak ada biaya pada bulan ini.</td></tr>'}</tbody></table></div>`;
     document.getElementById("biaya-print").disabled = false;
 }
 
@@ -342,10 +352,10 @@ function bukaCetakKeuangan(judul, periode, tabel) {
 function cetakGaji() {
     if (!gajiData) return;
     let d = gajiData;
-    let rows = d.gaji.map((g, i) => `<tr><td>${i + 1}</td><td>${esc(tglCetak(g.tanggal))}</td><td>${esc(g.periode)}</td><td>${esc(g.nama)}</td>
-      <td class="num">${rp(g.total)}</td><td class="num">${rp(g.potongan)}</td><td class="num">${rp(g.dibayar)}</td><td>${esc(g.metode)}</td></tr>`).join("");
-    bukaCetakKeuangan("Daftar Gaji", d.periode, `<table><thead><tr><th>No</th><th>Tanggal bayar</th><th>Periode</th><th>Pegawai</th><th class="num">Gaji total</th><th class="num">Potong cashbon</th><th class="num">Dibayar</th><th>Metode</th></tr></thead><tbody>${rows || '<tr><td colspan="8">Tidak ada gaji.</td></tr>'}
-      <tr><th colspan="4">Total</th><th class="num">${rp(d.total)}</th><th class="num">${rp(d.total_potongan)}</th><th class="num">${rp(d.total_dibayar)}</th><th></th></tr></tbody></table>`);
+    let rows = d.gaji.map((g, i) => `<tr><td>${i + 1}</td><td>${esc(tglCetak(g.tanggal))}</td><td>${esc(g.jenis_periode)}</td><td>${esc(labelPeriodeGaji(g))}</td><td>${esc(g.nama)}</td>
+      <td class="num">${rp(g.total)}</td><td>${esc(g.metode)}</td><td>${esc(g.catatan || '')}</td></tr>`).join("");
+    bukaCetakKeuangan("Daftar Gaji", d.periode, `<table><thead><tr><th>No</th><th>Tanggal bayar</th><th>Jenis</th><th>Periode kerja</th><th>Pegawai</th><th class="num">Nominal gaji</th><th>Metode</th><th>Catatan</th></tr></thead><tbody>${rows || '<tr><td colspan="8">Tidak ada gaji.</td></tr>'}
+      <tr><th colspan="5">Total</th><th class="num">${rp(d.total)}</th><th colspan="2"></th></tr></tbody></table>`);
 }
 
 function cetakBiaya() {
@@ -353,6 +363,6 @@ function cetakBiaya() {
     let d = biayaData;
     let rows = d.biaya.map((b, i) => `<tr><td>${i + 1}</td><td>${esc(tglCetak(b.tanggal))}</td><td>${esc(b.kategori)}</td><td>${esc(b.penerima)}</td>
       <td>${esc(b.keterangan)}</td><td>${esc(b.metode)}</td><td class="num">${rp(b.nominal)}</td></tr>`).join("");
-    bukaCetakKeuangan("Daftar Biaya", d.periode, `<table><thead><tr><th>No</th><th>Tanggal bayar</th><th>Kategori</th><th>Penerima</th><th>Keterangan</th><th>Metode</th><th class="num">Nominal</th></tr></thead><tbody>${rows || '<tr><td colspan="7">Tidak ada biaya.</td></tr>'}
+    bukaCetakKeuangan("Daftar Biaya", d.periode, `<table><thead><tr><th>No</th><th>Tanggal bayar</th><th>Biaya</th><th>Penerima</th><th>Keterangan</th><th>Metode</th><th class="num">Nominal</th></tr></thead><tbody>${rows || '<tr><td colspan="7">Tidak ada biaya.</td></tr>'}
       <tr><th colspan="6">Total</th><th class="num">${rp(d.total)}</th></tr></tbody></table>`);
 }
