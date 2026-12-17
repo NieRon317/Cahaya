@@ -5,7 +5,7 @@ FILE_VERSI["report"] = "v11";
 let reportData = null;
 let reportBulananData = null;
 let reportTahunanData = null;
-let reportSubmenu = "bulanan";
+let reportSubmenu = "planning";
 let jejakBarangDimuat = false;
 let reportMode = "jual";      // "jual" = penjualan saja | "lain" = pemakaian, rusak, retur (tanpa penjualan)
 let reportUrut = "laris";
@@ -14,9 +14,9 @@ let reportLimit = 60;
 const BLN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
 function bukaSubReport(id) {
-    if (!["bulanan", "tahunan", "jejak", "planning"].includes(id)) return;
+    if (!["planning", "bulanan", "tahunan", "jejak"].includes(id)) return;
     reportSubmenu = id;
-    ["bulanan", "tahunan", "jejak", "planning"].forEach(n => {
+    ["planning", "bulanan", "tahunan", "jejak"].forEach(n => {
         let aktif = n === id;
         let tombol = document.getElementById("subbtn-" + n);
         let panel = document.getElementById("subreport-" + n);
