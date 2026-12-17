@@ -270,12 +270,16 @@
     <!-- ================= TAB REPORT (admin) ================= -->
     <div id="tab-report" class="tab-panel">
         <div class="report-subnav" role="tablist" aria-label="Jenis laporan">
-            <button type="button" id="subbtn-bulanan" class="report-subbtn active" role="tab" aria-controls="subreport-bulanan" aria-selected="true" onclick="bukaSubReport('bulanan')">Bulanan</button>
+            <button type="button" id="subbtn-planning" class="report-subbtn active" role="tab" aria-controls="subreport-planning" aria-selected="true" onclick="bukaSubReport('planning')">Penjualan &amp; Planning Stok</button>
+            <button type="button" id="subbtn-bulanan" class="report-subbtn" role="tab" aria-controls="subreport-bulanan" aria-selected="false" onclick="bukaSubReport('bulanan')">Bulanan</button>
             <button type="button" id="subbtn-tahunan" class="report-subbtn" role="tab" aria-controls="subreport-tahunan" aria-selected="false" onclick="bukaSubReport('tahunan')">Tahunan</button>
             <button type="button" id="subbtn-jejak" class="report-subbtn" role="tab" aria-controls="subreport-jejak" aria-selected="false" onclick="bukaSubReport('jejak')">Jejak Stok &amp; HPP</button>
-            <button type="button" id="subbtn-planning" class="report-subbtn" role="tab" aria-controls="subreport-planning" aria-selected="false" onclick="bukaSubReport('planning')">Penjualan &amp; Planning Stok</button>
         </div>
-        <section id="subreport-bulanan" class="report-subpanel active" role="tabpanel" aria-labelledby="subbtn-bulanan">
+        <section id="subreport-planning" class="report-subpanel active" role="tabpanel" aria-labelledby="subbtn-planning">
+        <h3 style="margin-top:28px;">📈 Report Penjualan &amp; Planning Stok</h3>
+        <div id="report-isi"><div class="report-loading">Buka tab ini untuk memuat data...</div></div>
+        </section>
+        <section id="subreport-bulanan" class="report-subpanel" role="tabpanel" aria-labelledby="subbtn-bulanan" hidden>
         <h3>Laporan Bulanan: Penjualan &amp; Pembelian</h3>
         <div class="rep-controls">
             <label>Bulan <select id="bulanan-bulan"></select></label>
@@ -302,10 +306,6 @@
                 <button type="button" class="btn btn-small" onclick="loadJejakHpp()">Tampilkan jejak</button>
             </div>
             <div id="jejak-isi"></div>
-        </section>
-        <section id="subreport-planning" class="report-subpanel" role="tabpanel" aria-labelledby="subbtn-planning" hidden>
-        <h3 style="margin-top:28px;">📈 Report Penjualan &amp; Planning Stok</h3>
-        <div id="report-isi"><div class="report-loading">Buka tab ini untuk memuat data...</div></div>
         </section>
     </div>
 
@@ -522,9 +522,9 @@
 <script src="js/keluar.js?v=14" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/riwayat.js?v=15" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/cetak.js?v=16" onerror="gagalMuatFile(this.src)"></script>
-<script src="js/report.js?v=18" onerror="gagalMuatFile(this.src)"></script>
+<script src="js/report.js?v=19" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/piutang.js?v=14" onerror="gagalMuatFile(this.src)"></script>
-<script src="js/keuangan.js?v=2" onerror="gagalMuatFile(this.src)"></script>
+<script src="js/keuangan.js?v=3" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/admin.js?v=14" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/password.js?v=11" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/app.js?v=14" onerror="gagalMuatFile(this.src)"></script>
