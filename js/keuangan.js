@@ -2,6 +2,7 @@
 FILE_VERSI["keuangan"] = "v11";
 let subKeuangan = "tagihan";
 let hutangData = null, pegawaiData = null, gajiData = null, biayaData = null;
+let pegawaiPilihan = null, pegawaiHalamanSiap = false, pegawaiPilihanLoading = false;
 let pegawaiEditId = "", pegawaiDilihat = "", hutangDipilih = "";
 let pendingHutang = { sig: "", id: "" }, pendingPegawai = { sig: "", id: "" };
 let pendingStatusPegawai = { sig: "", id: "" };
@@ -10,6 +11,7 @@ let pendingGaji = { sig: "", id: "" }, pendingBiaya = { sig: "", id: "" };
 function resetKeuangan() {
     subKeuangan = "tagihan";
     hutangData = pegawaiData = gajiData = biayaData = null;
+    pegawaiPilihan = null; pegawaiHalamanSiap = false; pegawaiPilihanLoading = false;
     pegawaiEditId = pegawaiDilihat = hutangDipilih = "";
     ["hutang-isi", "gaji-biaya-isi", "pegawai-isi"].forEach(id => {
         let el = document.getElementById(id); if (el) el.innerHTML = "";
@@ -25,7 +27,7 @@ function bukaSubKeuangan(id) {
     });
     if (id === "tagihan") { loadPiutang(); loadHutang(); }
     if (id === "biaya") renderBiaya();
-    if (id === "pegawai") loadPegawai();
+    if (id === "pegawai" && !pegawaiHalamanSiap) renderPegawai();
 }
 
 async function aksiKeuangan(payload, pending, pesanId, sukses) {
@@ -85,30 +87,58 @@ async function simpanHutang(e) {
 
 // ---------- Pegawai ----------
 async function loadPegawai() {
-    let box = document.getElementById("pegawai-isi"); box.textContent = "Memuat pegawai...";
+    let box = document.getElementById("pegawai-list-status");
+    document.getElementById("pegawai-list-wrap").hidden = false;
+    box.textContent = "Memuat daftar pegawai...";
     try {
         let res = await kirimPost({ aksi: "pegawai_daftar" });
         if (!sesi) return;
         if (res.status !== "success") { box.textContent = res.message || "Gagal memuat pegawai."; return; }
-        pegawaiData = res; gajiData = null; renderPegawai();
+        pegawaiData = res;
+        pegawaiPilihan = res.pegawai.map(p => ({ id: p.id, nama: p.nama, aktif: p.aktif }));
+        box.textContent = "";
+        renderDaftarPegawai();
+        document.getElementById("pegawai-tambah").hidden = false;
+        let pilihan = document.getElementById("gaji-pegawai");
+        if (pilihan && !document.getElementById("gaji-area").hidden) {
+            let dipilih = pilihan.value;
+            pilihan.innerHTML = opsiPegawai(false);
+            pilihan.value = dipilih;
+        }
         if (pegawaiDilihat) await tampilDetailPegawai(pegawaiDilihat);
     } catch (e) { box.textContent = "Gagal terhubung ke server."; }
 }
 
+async function bukaCatatGaji() {
+    let area = document.getElementById("gaji-area"), pilih = document.getElementById("gaji-pegawai");
+    area.hidden = false;
+    if (pegawaiPilihan) { pilih.innerHTML = opsiPegawai(false); return; }
+    if (pegawaiPilihanLoading) return;
+    pegawaiPilihanLoading = true;
+    pilih.innerHTML = '<option value="">Memuat pilihan pegawai...</option>';
+    try {
+        let res = await kirimPost({ aksi: "pegawai_pilihan" });
+        if (!sesi || area.hidden) return;
+        if (res.status !== "success") { pilih.innerHTML = '<option value="">Gagal memuat pegawai</option>'; return; }
+        pegawaiPilihan = res.pegawai;
+        pilih.innerHTML = opsiPegawai(false);
+    } catch (e) { pilih.innerHTML = '<option value="">Gagal terhubung ke server</option>'; }
+    finally { pegawaiPilihanLoading = false; }
+}
+
 function opsiPegawai(aktifSaja) {
-    return '<option value="">Pilih pegawai</option>' + ((pegawaiData && pegawaiData.pegawai) || [])
-      .filter(p => !aktifSaja || p.aktif).map(p => `<option value="${esc(p.id)}">${esc(p.nama)} (${esc(p.id.slice(0, 12))})</option>`).join("");
+    return '<option value="">Pilih pegawai</option>' + (pegawaiPilihan || [])
+      .filter(p => !aktifSaja || p.aktif).map(p => `<option value="${esc(p.id)}">${esc(p.nama)} (${esc(p.id.slice(0, 12))})${p.aktif ? '' : ' — tidak aktif'}</option>`).join("");
 }
 
 function renderPegawai() {
-    let d = pegawaiData, rows = d.pegawai.map((p, i) => `<tr class="${p.aktif ? '' : 'baris-nonaktif'}">
-      <td>${esc(p.nama)}</td><td>${esc(p.hp || '—')}</td><td>${p.aktif ? 'Aktif' : 'Tidak aktif'}</td>
-      <td><button class="btn btn-small" onclick="lihatPegawai(${i})">Riwayat</button>
-      <button class="btn btn-small btn-gray" onclick="ubahPegawai(${i})">Ubah</button>
-      <button class="btn btn-small ${p.aktif ? 'btn-danger' : 'btn-success'}" onclick="bukaStatusPegawai(${i})">${p.aktif ? 'Berhenti' : 'Masuk kembali'}</button></td></tr>`).join("");
-    document.getElementById("pegawai-isi").innerHTML = `<p class="catatan-kecil">Data pegawai terpisah dari akun login. Nama wajib; data pribadi lain boleh kosong. Pegawai yang masuk kembali memakai ID yang sama.</p>
-      <button class="btn btn-small" onclick="pegawaiBaru()">Tambah pegawai</button>
-      <div style="overflow-x:auto;margin-top:14px"><table><thead><tr><th>Nama</th><th>HP</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${rows || '<tr><td colspan="4">Belum ada pegawai.</td></tr>'}</tbody></table></div>
+    pegawaiHalamanSiap = true;
+    document.getElementById("pegawai-isi").innerHTML = `<div class="rep-controls"><button type="button" class="btn btn-small" onclick="bukaCatatGaji()">Catat Gaji</button>
+      <button type="button" class="btn btn-small btn-gray" onclick="loadPegawai()">Tampilkan Daftar Pegawai</button></div>
+      <div id="pegawai-list-wrap" hidden><div id="pegawai-list-status" class="catatan-kecil"></div>
+      <p class="catatan-kecil">Data pegawai terpisah dari akun login. Nama wajib; data pribadi lain boleh kosong. Pegawai yang masuk kembali memakai ID yang sama.</p>
+      <button id="pegawai-tambah" class="btn btn-small" onclick="pegawaiBaru()" hidden>Tambah pegawai</button>
+      <div style="overflow-x:auto;margin-top:14px"><table><thead><tr><th>Nama</th><th>HP</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="pegawai-list-body"></tbody></table></div>
       <form id="pegawai-form" class="form-card" style="display:none;margin-top:16px" onsubmit="simpanPegawaiWeb(event)">
         <h4 id="pegawai-form-judul">Tambah pegawai</h4>
         <div class="invoice-header">
@@ -125,8 +155,9 @@ function renderPegawai() {
       <form id="pegawai-status-form" class="form-card" style="display:none;margin-top:16px;max-width:500px" onsubmit="simpanStatusPegawai(event)">
         <h4 id="pegawai-status-judul"></h4><div class="form-group"><label id="pegawai-status-label">Tanggal</label><input id="pegawai-status-tanggal" type="date" required></div>
         <button type="submit" class="btn">Simpan status</button><button type="button" class="btn btn-gray" onclick="document.getElementById('pegawai-status-form').style.display='none'">Tutup</button></form>
-      <h4 style="margin-top:24px">Catat gaji</h4><form id="gaji-form" class="form-card" onsubmit="simpanGajiWeb(event)">
-        <div class="invoice-header"><div class="form-group"><label>Pegawai</label><select id="gaji-pegawai" required>${opsiPegawai(false)}</select></div>
+      <div id="pegawai-detail" style="margin-top:18px"></div></div>
+      <div id="gaji-area" hidden><h4 style="margin-top:24px">Catat gaji</h4><form id="gaji-form" class="form-card" onsubmit="simpanGajiWeb(event)">
+        <div class="invoice-header"><div class="form-group"><label>Pegawai</label><select id="gaji-pegawai" required><option value="">Pilih pegawai</option></select></div>
           <div class="form-group"><label>Jenis periode</label><select id="gaji-jenis" onchange="aturPeriodeGajiWeb()"><option value="Mingguan">Mingguan (Senin–Sabtu)</option><option value="Bulanan">Bulanan</option></select></div>
           <div class="form-group" id="gaji-minggu-wrap"><label>Senin awal periode</label><input id="gaji-minggu" type="date" onchange="aturPeriodeGajiWeb()" required><small id="gaji-rentang"></small></div>
           <div class="form-group" id="gaji-bulan-wrap" hidden><label>Bulan gaji</label><input id="gaji-bulan" type="month"></div>
@@ -134,13 +165,12 @@ function renderPegawai() {
           <div class="form-group"><label>Nominal gaji (Rp)</label><input id="gaji-total" type="number" min="0.01" step="0.01" required></div>
           <div class="form-group"><label>Metode pembayaran</label><select id="gaji-metode"><option>Tunai</option><option>Transfer</option><option>Lainnya</option></select></div>
           <div class="form-group"><label>Catatan</label><input id="gaji-catatan" maxlength="300"></div></div>
-        <button type="submit" class="btn">Simpan gaji</button></form>
+        <button type="submit" class="btn">Simpan gaji</button></form></div>
       <h4 style="margin-top:24px">Daftar gaji per bulan</h4>
       <div class="rep-controls"><label>Bulan dan tahun <input id="gaji-filter" type="month" onchange="filterKeuanganBerubah('gaji')"></label>
         <button type="button" class="btn btn-small" onclick="loadGajiDaftar()">Tampilkan</button>
         <button type="button" class="btn btn-small btn-gray" id="gaji-print" onclick="cetakGaji()" disabled>Print</button></div>
-      <div id="gaji-daftar-isi" class="catatan-kecil">Pilih bulan dan tahun, lalu tekan Tampilkan.</div>
-      <div id="pegawai-detail" style="margin-top:18px"></div>`;
+      <div id="gaji-daftar-isi" class="catatan-kecil">Pilih bulan dan tahun, lalu tekan Tampilkan.</div>`;
     document.getElementById("gaji-tanggal").value = hariIniWIB();
     document.getElementById("gaji-tanggal").max = hariIniWIB();
     document.getElementById("gaji-bulan").value = hariIniWIB().slice(0, 7);
@@ -151,6 +181,16 @@ function renderPegawai() {
     document.getElementById("gaji-minggu").max = hariIniWIB();
     document.getElementById("gaji-filter").max = hariIniWIB().slice(0, 7);
     aturPeriodeGajiWeb();
+}
+
+function renderDaftarPegawai() {
+    if (!pegawaiData) return;
+    let rows = pegawaiData.pegawai.map((p, i) => `<tr class="${p.aktif ? '' : 'baris-nonaktif'}">
+      <td>${esc(p.nama)}</td><td>${esc(p.hp || '—')}</td><td>${p.aktif ? 'Aktif' : 'Tidak aktif'}</td>
+      <td><button class="btn btn-small" onclick="lihatPegawai(${i})">Riwayat</button>
+      <button class="btn btn-small btn-gray" onclick="ubahPegawai(${i})">Ubah</button>
+      <button class="btn btn-small ${p.aktif ? 'btn-danger' : 'btn-success'}" onclick="bukaStatusPegawai(${i})">${p.aktif ? 'Berhenti' : 'Masuk kembali'}</button></td></tr>`).join("");
+    document.getElementById("pegawai-list-body").innerHTML = rows || '<tr><td colspan="4">Belum ada pegawai.</td></tr>';
 }
 
 function pegawaiBaru() {
@@ -287,14 +327,18 @@ async function simpanGajiWeb(e) {
     await aksiKeuangan({ aksi: "gaji_simpan", id_pegawai: v("pegawai"), jenis_periode: jenis, periode: periode,
         tanggal: v("tanggal"), total: Number(v("total")),
         metode: v("metode"), catatan: v("catatan") }, pendingGaji, "gaji",
-        async () => { await loadPegawai(); });
+        async () => {
+            document.getElementById("gaji-total").value = "";
+            document.getElementById("gaji-catatan").value = "";
+            if (gajiData) filterKeuanganBerubah("gaji");
+        });
 }
 
 // ---------- Biaya: form langsung siap, daftar hanya bulan yang diminta ----------
 function renderBiaya() {
     biayaData = null;
-    document.getElementById("gaji-biaya-isi").innerHTML = `<p class="catatan-kecil">Catat biaya operasional saat sudah dibayar. Pembelian stok tetap lewat Barang Masuk; gaji ada di Pegawai.</p>
-      <div class="form-card"><h4>Catat biaya</h4><form id="biaya-form" onsubmit="simpanBiayaWeb(event)">
+    document.getElementById("gaji-biaya-isi").innerHTML = `<p class="catatan-kecil">Catat biaya operasional saat sudah dibayar. Pembelian stok tetap lewat Barang Masuk; gaji ada di Gaji & Pegawai.</p>
+      <div class="form-card biaya-card"><h4>Catat biaya</h4><form id="biaya-form" onsubmit="simpanBiayaWeb(event)">
         <div class="invoice-header"><div class="form-group"><label>Tanggal bayar</label><input id="biaya-tanggal" type="date" required></div>
           <div class="form-group"><label>Biaya</label><input id="biaya-kategori" list="biaya-kategori-pilihan" maxlength="80" required><datalist id="biaya-kategori-pilihan"><option value="Sewa"><option value="Listrik"><option value="Air"><option value="Internet"><option value="Ongkir"><option value="Transport"><option value="Perlengkapan"><option value="Lainnya"></datalist></div>
           <div class="form-group"><label>Penerima</label><input id="biaya-penerima" maxlength="150" required></div>
