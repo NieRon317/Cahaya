@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistem Manajemen Stok Cahaya</title>
-    <link rel="stylesheet" href="css/style.css?v=15">
+    <link rel="stylesheet" href="css/style.css?v=16">
     <script>
         // Versi paket website ini + daftar file yang wajib termuat (dicek oleh js/app.js)
         var VERSI_WEB = "v11";
@@ -313,7 +313,7 @@
         <div class="report-subnav" role="tablist" aria-label="Bagian Keuangan">
             <button type="button" id="keu-btn-tagihan" class="report-subbtn active" onclick="bukaSubKeuangan('tagihan')">Piutang &amp; Hutang</button>
             <button type="button" id="keu-btn-biaya" class="report-subbtn" onclick="bukaSubKeuangan('biaya')">Biaya</button>
-            <button type="button" id="keu-btn-pegawai" class="report-subbtn" onclick="bukaSubKeuangan('pegawai')">Pegawai</button>
+            <button type="button" id="keu-btn-pegawai" class="report-subbtn" onclick="bukaSubKeuangan('pegawai')">Gaji &amp; Pegawai</button>
         </div>
         <section id="keu-panel-tagihan" class="report-subpanel">
             <h3>Piutang Pelanggan</h3><div id="piutang-isi">Buka tab ini untuk memuat piutang...</div>
@@ -323,7 +323,7 @@
             <h3>Biaya</h3><div id="gaji-biaya-isi">Buka bagian ini untuk mencatat atau melihat biaya...</div>
         </section>
         <section id="keu-panel-pegawai" class="report-subpanel" hidden>
-            <h3>Pegawai</h3><div id="pegawai-isi">Buka bagian ini untuk memuat data...</div>
+            <h3>Gaji &amp; Pegawai</h3><div id="pegawai-isi">Buka bagian ini untuk mencatat gaji atau melihat pegawai.</div>
         </section>
     </div>
 
@@ -524,7 +524,7 @@
 <script src="js/cetak.js?v=16" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/report.js?v=19" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/piutang.js?v=14" onerror="gagalMuatFile(this.src)"></script>
-<script src="js/keuangan.js?v=3" onerror="gagalMuatFile(this.src)"></script>
+<script src="js/keuangan.js?v=4" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/admin.js?v=14" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/password.js?v=11" onerror="gagalMuatFile(this.src)"></script>
 <script src="js/app.js?v=14" onerror="gagalMuatFile(this.src)"></script>
