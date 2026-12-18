@@ -2,53 +2,56 @@
 FILE_VERSI["riwayat"] = "v11";
 let invoiceAkanBatal = null;
 let pendingBatalInvoice = { sig: "", id: "" };
+let riwayatMode = "terakhir", riwayatPermintaan = 0, riwayatCariAktif = null;
 
 // ---------- cetak invoice (daftar) ----------
-async function loadRiwayat() {
+async function ambilDaftarRiwayat(payload, mode) {
+    let nomor = ++riwayatPermintaan;
     let tbody = document.getElementById("tabel-riwayat-body");
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Memuat data...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Memuat invoice...</td></tr>';
     try {
-        let result = await kirimPost({ aksi: "riwayat_keluar" });
-        if (!sesi) return;
+        let result = await kirimPost(payload);
+        if (!sesi || nomor !== riwayatPermintaan) return;
         if (result.status === "success") {
+            riwayatMode = mode;
+            riwayatCariAktif = mode === "cari" ? payload : null;
             globalRiwayat = result.riwayat || [];
-            debug("RIWAYAT OK: " + globalRiwayat.length + " invoice");
+            document.getElementById("riwayat-keterangan").textContent = mode === "terakhir" ?
+                "10 transaksi terakhir berdasarkan waktu dicatat." :
+                "Hasil pencarian: " + globalRiwayat.length + " invoice.";
             renderRiwayat();
         } else {
             tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:red;">Gagal: ' + esc(result.message) + '</td></tr>';
         }
     } catch (error) {
+        if (nomor !== riwayatPermintaan) return;
         tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:red;">Gagal terhubung ke Google Sheets.</td></tr>';
-        debug("RIWAYAT error: " + error.message);
     }
+}
+
+function loadRiwayat() { return ambilDaftarRiwayat({ aksi: "riwayat_terakhir" }, "terakhir"); }
+
+function cariRiwayat() {
+    return ambilDaftarRiwayat({ aksi: "riwayat_cari",
+        cari: document.getElementById("cari-riwayat").value.trim(),
+        dari: document.getElementById("tgl-dari").value,
+        sampai: document.getElementById("tgl-sampai").value }, "cari");
+}
+
+function refreshRiwayat() {
+    return riwayatMode === "cari" && riwayatCariAktif ?
+        ambilDaftarRiwayat(riwayatCariAktif, "cari") : loadRiwayat();
 }
 
 function renderRiwayat() {
     let tbody = document.getElementById("tabel-riwayat-body");
-    let cari = document.getElementById("cari-riwayat").value.trim().toLowerCase();
-    let dari = document.getElementById("tgl-dari").value;
-    let sampai = document.getElementById("tgl-sampai").value;
-
-    let hasil = globalRiwayat.filter(inv => {
-        let tgl = (inv.tanggal || "").substring(0, 10);
-        if (dari && tgl < dari) return false;
-        if (sampai && tgl > sampai) return false;
-        if (cari) {
-            let teks = (inv.no_invoice + " " + inv.pelanggan + " " + inv.tipe + " " +
-                inv.items.map(i => i.nama).join(" ")).toLowerCase();
-            if (teks.indexOf(cari) === -1) return false;
-        }
-        return true;
-    });
-
-    if (hasil.length === 0) {
+    if (globalRiwayat.length === 0) {
         tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Tidak ada invoice yang cocok.</td></tr>';
         return;
     }
 
     tbody.innerHTML = "";
-    hasil.forEach(inv => {
-        let idx = globalRiwayat.indexOf(inv);
+    globalRiwayat.forEach((inv, idx) => {
         let tr = document.createElement("tr");
         let batal = inv.status === "Batal";
         if (batal) tr.className = "baris-nonaktif";
@@ -57,12 +60,12 @@ function renderRiwayat() {
             <td>${esc(inv.tanggal)}</td>
             <td>${esc(inv.pelanggan)}</td>
             <td>${esc(inv.tipe)}</td>
-            <td class="num">${inv.items.length}</td>
+            <td class="num">${Number(inv.jumlah_item) || 0}</td>
             <td class="num">${rp(inv.total)}</td>
             <td>${batal ? '<span class="bdg abu">Batal</span>' : '<span class="bdg hijau">Aktif</span>'}</td>
             <td class="aksi-cell">
-                <button class="btn btn-small" onclick="bukaDokumen(globalRiwayat[${idx}], 'invoice')">🖨️ Invoice</button>
-                <button class="btn btn-small btn-teal" onclick="bukaDokumen(globalRiwayat[${idx}], 'sj')">🚚 Surat Jalan</button>
+                <button class="btn btn-small" onclick="bukaDokumenRiwayat(${idx}, 'invoice')">🖨️ Invoice</button>
+                <button class="btn btn-small btn-teal" onclick="bukaDokumenRiwayat(${idx}, 'sj')">🚚 Surat Jalan</button>
                 ${punyaIzin("batal_invoice") && inv.bisa_batal ? `<button class="btn btn-small btn-danger" onclick="bukaBatalInvoice(${idx})">Batalkan</button>` : ''}
             </td>
         `;
@@ -70,13 +73,31 @@ function renderRiwayat() {
     });
 }
 
+async function ambilDetailRiwayat(no) {
+    try {
+        let res = await kirimPost({ aksi: "riwayat_detail", no_invoice: no });
+        if (!sesi) return null;
+        if (res.status !== "success") { showStatus(res.message || "Gagal memuat invoice.", "error"); return null; }
+        return res.invoice;
+    } catch (e) { showStatus(pesanKoneksi(e), "error"); return null; }
+}
+
+async function bukaDokumenRiwayat(i, jenis) {
+    let ringkas = globalRiwayat[i]; if (!ringkas) return;
+    let inv = await ambilDetailRiwayat(ringkas.no_invoice);
+    if (inv) bukaDokumen(inv, jenis);
+}
+
 function batalInvoiceChecklist() {
     return Array.from(document.querySelectorAll("#batal-invoice-tahap-cek input[type=checkbox]"));
 }
 
-function bukaBatalInvoice(i) {
-    let inv = globalRiwayat[i];
-    if (!punyaMenu("cetak_invoice") || !punyaIzin("batal_invoice") || !inv || !inv.bisa_batal) return;
+async function bukaBatalInvoice(i) {
+    let ringkas = globalRiwayat[i];
+    if (!punyaMenu("cetak_invoice") || !punyaIzin("batal_invoice") || !ringkas || !ringkas.bisa_batal) return;
+    let inv = await ambilDetailRiwayat(ringkas.no_invoice);
+    if (!inv) return;
+    if (!inv.bisa_batal) { showStatus("Invoice tidak dapat dibatalkan lagi.", "error"); return; }
     invoiceAkanBatal = inv;
     document.getElementById("batal-invoice-ringkas").textContent =
         inv.no_invoice + " — " + inv.pelanggan + ". Barang: " +
@@ -135,7 +156,7 @@ async function simpanBatalInvoice(event) {
             document.getElementById("batal-invoice-password").value = "";
             tutupDlg("batal-invoice");
             showStatus(res.message, "success");
-            await loadRiwayat();
+            await refreshRiwayat();
             if (punyaMenu("stok_gudang") || punyaMenu("barang_keluar")) loadData();
         } else {
             document.getElementById("batal-invoice-password").value = "";
@@ -153,5 +174,5 @@ function resetFilterRiwayat() {
     document.getElementById("cari-riwayat").value = "";
     document.getElementById("tgl-dari").value = "";
     document.getElementById("tgl-sampai").value = "";
-    renderRiwayat();
+    return loadRiwayat();
 }
